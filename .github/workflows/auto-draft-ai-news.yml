@@ -1,0 +1,67 @@
+name: Auto Draft Frontier AI News
+
+on:
+  schedule:
+    - cron: "0 0,12 * * *"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "최근 며칠간의 프론티어 AI 랩 소식을 탐색할지 지정"
+        required: false
+        default: "2"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draft-ai-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Generate AI news drafts and rebuild index/sitemap
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          LOOKBACK="${{ github.event.inputs.lookback_days || '2' }}"
+          python scripts/generate_ai_news_draft.py --lookback-days "$LOOKBACK"
+          python scripts/build_index.py
+
+      - name: Create Pull Request for generated AI news drafts
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "변경된 파일이 없어 PR을 생성하지 않습니다."
+            exit 0
+          fi
+
+          BRANCH_NAME="auto-ai-news/$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_ID}"
+          git config user.name "sentryradar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -b "$BRANCH_NAME"
+          git add data/ posts/ index.html sitemap.xml
+          git commit -m "[Add] auto-drafted frontier AI news briefings"
+          git push -u origin "$BRANCH_NAME"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH_NAME" \
+            --title "[Auto-Draft] 프론티어 AI 뉴스 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
+            --body "GitHub Actions가 프론티어 AI 랩(OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI) 소식을 수집해 1카드 1뉴스 원칙으로 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."

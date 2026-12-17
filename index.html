@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <!-- Google tag (GTM-P6SFV6WM) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-P6SFV6WM"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>프론티어 AI 뉴스 아카이브 — SentryRadar</title>
+  <meta name="description" content="OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI 등 프론티어 랩과 컴퓨트 인프라 소식을 1차 출처 기준으로 정리하는 아카이브입니다." />
+  <link rel="canonical" href="https://sentryradar.github.io/ai-news/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <script>
+    (function(){
+      try {
+        var t = localStorage.getItem("sentryradar-theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="https://sentryradar.github.io/">
+        <img class="brand-mark" src="assets/favicon.svg" alt="" width="30" height="30" />
+        <span>SENTRYRADAR</span>
+      </a>
+      <div class="nav-group">
+        <nav aria-label="주요 메뉴">
+          <ul class="nav-links">
+            <li><a href="https://sentryradar.github.io/">홈</a></li>
+            <li><a href="https://sentryradar.github.io/macro/">거시경제</a></li>
+            <li><a href="index.html" aria-current="page">AI 뉴스</a></li>
+            <li><a href="https://sentryradar.github.io/about.html">운영 원칙</a></li>
+          </ul>
+        </nav>
+        <button class="theme-switch" type="button" role="switch" aria-checked="false" data-theme-toggle aria-label="화면 테마 전환" title="다크 모드로 전환">
+          <span class="theme-switch__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"></path></svg>
+          </span>
+          <span class="theme-switch__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </span>
+          <span class="theme-switch__thumb" aria-hidden="true"></span>
+        </button>
+        <button class="mobile-menu-btn" type="button" data-mobile-menu-toggle aria-expanded="false" aria-label="메뉴 열기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="17" x2="20" y2="17"></line></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-drawer" data-mobile-drawer aria-label="모바일 메뉴">
+      <a href="https://sentryradar.github.io/macro/">거시경제</a>
+      <a href="index.html" aria-current="page">AI 뉴스</a>
+      <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="container">
+      <div class="breadcrumb">
+        <a href="https://sentryradar.github.io/">홈</a> / <span>AI 뉴스</span>
+      </div>
+      <h1>프론티어 AI 뉴스 아카이브</h1>
+      <p class="lead">
+        OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi(Moonshot AI), Meta AI 등 프론티어 랩의 파운데이션 모델·추론·에이전트·컴퓨트 인프라 소식을 1카드 1뉴스 원칙으로 정리합니다.
+      </p>
+
+      <div class="filter-bar" role="region" aria-label="프론티어 랩 필터">
+        <div class="filter-head">
+          <span class="filter-label">프론티어 랩 / 인프라 필터</span>
+          <span class="filter-hint">1카드 1뉴스 원칙 &middot; 로보틱스·임상·바이오 제외</span>
+        </div>
+        <div class="filter-pills" id="lab-filters">
+          <button class="pill is-active" type="button" data-lab="전체">전체</button>
+          <button class="pill" type="button" data-lab="OpenAI">OpenAI</button>
+          <button class="pill" type="button" data-lab="Anthropic">Anthropic</button>
+          <button class="pill" type="button" data-lab="Google DeepMind">Google DeepMind</button>
+          <button class="pill" type="button" data-lab="Nvidia">Nvidia</button>
+          <button class="pill" type="button" data-lab="DeepSeek">DeepSeek</button>
+          <button class="pill" type="button" data-lab="Kimi (Moonshot AI)">Kimi (Moonshot AI)</button>
+          <button class="pill" type="button" data-lab="Meta AI">Meta AI</button>
+        </div>
+      </div>
+
+      <div class="archive-toolbar">
+        <p class="result-count" id="result-count"></p>
+        <input class="search-input" id="news-search" type="search" placeholder="모델명, GPU, 가격, 에이전트, 출처 검색…" aria-label="AI 뉴스 검색" />
+      </div>
+      <div class="archive-grid" id="news-list"></div>
+
+      <!-- Google AdSense 슬롯 (목록 하단, 승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
+      <aside class="ad-slot" aria-label="광고" data-ad-slot="archive-bottom">
+        <!--
+        <ins class="adsbygoogle"
+             style="display:block"
+             data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+             data-ad-slot="0000000002"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+        <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+        -->
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 SENTRYRADAR &middot; 투자 판단과 책임은 본인에게 있습니다.</span>
+      <div class="footer-links">
+        <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
+        <a href="https://sentryradar.github.io/privacy.html">개인정보처리방침</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/theme.js"></script>
+  <script>
+    /* AUTO-DATA-START */
+    const AI_NEWS = [];
+    /* AUTO-DATA-END */
+
+    let activeLab = "전체";
+    const listEl = document.getElementById("news-list");
+    const searchEl = document.getElementById("news-search");
+    const countEl = document.getElementById("result-count");
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+      });
+    }
+
+    function renderNews() {
+      const query = searchEl.value.trim().toLowerCase();
+      const filtered = AI_NEWS.filter(function (item) {
+        const matchLab = activeLab === "전체" || item.lab === activeLab;
+        const metricText = Array.isArray(item.metrics) ? item.metrics.join(" ") : "";
+        const haystack = (
+          item.title + " " +
+          item.lab + " " +
+          (item.topic || "") + " " +
+          item.summary + " " +
+          (item.takeaway || "") + " " +
+          (item.source_name || "") + " " +
+          metricText
+        ).toLowerCase();
+        return matchLab && (!query || haystack.includes(query));
+      });
+
+      countEl.textContent = "총 " + filtered.length + "건";
+
+      if (!filtered.length) {
+        listEl.innerHTML =
+          '<div class="empty-state">조건에 맞는 프론티어 AI 뉴스 브리핑이 아직 없습니다. 자동 수집 워크플로우에서 PR 검토 후 게시됩니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(function (item) {
+        const followupBadge = item.is_followup
+          ? '<span class="badge badge--followup">[후속]</span>'
+          : "";
+        const topicBadge = item.topic
+          ? '<span class="badge badge--neutral">' + escapeHtml(item.topic) + "</span>"
+          : "";
+        const chipsHtml = Array.isArray(item.metrics) && item.metrics.length
+          ? '<div class="news-chips">' +
+            item.metrics.map(function (m) {
+              return '<span class="chip">' + escapeHtml(m) + "</span>";
+            }).join("") +
+            "</div>"
+          : "";
+        const takeawayHtml = item.takeaway
+          ? '<div class="takeaway-box"><strong>시사점:</strong> ' + escapeHtml(item.takeaway) + "</div>"
+          : "";
+        const sourceHtml = item.source_url
+          ? '<a class="source-link" href="' + escapeHtml(item.source_url) + '" target="_blank" rel="noopener noreferrer">원문 출처: ' + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
+          : "";
+
+        return (
+          '<article class="entry-card">' +
+            '<div class="entry-top">' +
+              followupBadge +
+              '<span class="badge badge--ai">' + escapeHtml(item.lab) + "</span>" +
+              topicBadge +
+              '<span class="entry-date">' + escapeHtml(item.date) + "</span>" +
+            "</div>" +
+            '<h2 class="entry-title"><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + "</a></h2>" +
+            '<p class="entry-excerpt">' + escapeHtml(item.summary) + "</p>" +
+            chipsHtml +
+            takeawayHtml +
+            '<div class="card-meta-links">' +
+              sourceHtml +
+              '<a href="' + escapeHtml(item.url) + '">브리핑 상세 보기 &rarr;</a>' +
+            "</div>" +
+          "</article>"
+        );
+      }).join("");
+    }
+
+    document.querySelectorAll("#lab-filters .pill").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#lab-filters .pill").forEach(function (b) {
+          b.classList.remove("is-active");
+        });
+        btn.classList.add("is-active");
+        activeLab = btn.getAttribute("data-lab");
+        renderNews();
+      });
+    });
+
+    searchEl.addEventListener("input", renderNews);
+    renderNews();
+  </script>
+</body>
+</html>
