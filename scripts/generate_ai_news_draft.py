@@ -40,7 +40,7 @@ AllowedLab = Literal[
     "Google DeepMind",
     "Nvidia",
     "DeepSeek",
-    "Kimi (Moonshot AI)",
+    "Kimi",
     "Meta AI",
 ]
 
@@ -304,7 +304,7 @@ def build_prompt(
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
         "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
         "- 대상 조직: OpenAI, Anthropic, Google DeepMind(범용 LLM/LMM), Nvidia(컴퓨트 GPU·네트워킹·데이터센터 인프라), "
-        "DeepSeek, Kimi (Moonshot AI), Meta AI\n"
+        "DeepSeek, Kimi, Meta AI\n"
         "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, GPU/HBM/네트워킹/데이터센터 인프라, 프론티어 AI 규제\n\n"
         "엄격한 제외 범위 (하나라도 해당하면 절대 포함하지 말 것):\n"
         "- 피지컬 AI / 로보틱스 / 휴머노이드 / 자율주행 하드웨어\n"

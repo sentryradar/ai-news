@@ -3,14 +3,14 @@
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
 
-  const SAMPLE_W = 280;
-  const SAMPLE_H = 190;
+  const SAMPLE_W = 360;
+  const SAMPLE_H = 240;
   const offCanvas = document.createElement("canvas");
   offCanvas.width = SAMPLE_W;
   offCanvas.height = SAMPLE_H;
   const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
 
-  const POOL_SIZE = 380;
+  const POOL_SIZE = 760;
   const PALETTES = {
     "전체": {
       dark: [[96, 165, 250], [56, 189, 248]],
@@ -36,7 +36,7 @@
       dark: [[129, 140, 248], [56, 189, 248]],
       light: [[67, 56, 202], [37, 99, 235]]
     },
-    "Kimi (Moonshot AI)": {
+    "Kimi": {
       dark: [[192, 132, 252], [244, 114, 182]],
       light: [[126, 34, 206], [190, 24, 93]]
     },
@@ -57,128 +57,185 @@
     c.fill();
   }
 
+  function drawRoundedRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
   function renderShapeToOffscreen(labName) {
     const w = SAMPLE_W;
     const h = SAMPLE_H;
     const cx = w * 0.5;
     const cy = h * 0.5;
     offCtx.clearRect(0, 0, w, h);
+    offCtx.globalCompositeOperation = "source-over";
     offCtx.fillStyle = "#ffffff";
     offCtx.strokeStyle = "#ffffff";
     offCtx.lineCap = "round";
     offCtx.lineJoin = "round";
 
     if (labName === "OpenAI") {
-      // Hexagonal 6-petal swirl knot
-      offCtx.lineWidth = 10;
+      // Authentic 6-petal interlocking hexagonal blossom
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
         offCtx.save();
         offCtx.translate(cx, cy);
         offCtx.rotate(a);
-        offCtx.beginPath();
-        offCtx.ellipse(0, -31, 18, 30, 0.35, 0, Math.PI * 2);
+        offCtx.lineWidth = 11;
+        drawRoundedRectPath(offCtx, -22, -78, 44, 62, 22);
         offCtx.stroke();
         offCtx.restore();
       }
+      // Crisp central hexagonal void
+      offCtx.globalCompositeOperation = "destination-out";
+      offCtx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + Math.PI / 6;
+        const px = cx + Math.cos(a) * 23;
+        const py = cy + Math.sin(a) * 23;
+        if (i === 0) offCtx.moveTo(px, py);
+        else offCtx.lineTo(px, py);
+      }
+      offCtx.closePath();
+      offCtx.fill();
+      offCtx.globalCompositeOperation = "source-over";
       return;
     }
 
     if (labName === "Anthropic") {
-      // Bold architectural A \ geometric mark
-      offCtx.lineWidth = 15;
+      // Bold slanted geometric "A \" mark
+      offCtx.lineWidth = 20;
       offCtx.beginPath();
-      offCtx.moveTo(cx - 58, cy + 44);
-      offCtx.lineTo(cx - 22, cy - 44);
-      offCtx.lineTo(cx + 14, cy + 44);
+      offCtx.moveTo(cx - 86, cy + 56);
+      offCtx.lineTo(cx - 44, cy - 56);
+      offCtx.lineTo(cx - 4, cy + 56);
       offCtx.stroke();
 
-      offCtx.lineWidth = 11;
+      offCtx.lineWidth = 14;
       offCtx.beginPath();
-      offCtx.moveTo(cx - 42, cy + 16);
-      offCtx.lineTo(cx - 2, cy + 16);
+      offCtx.moveTo(cx - 67, cy + 20);
+      offCtx.lineTo(cx - 21, cy + 20);
       offCtx.stroke();
 
-      offCtx.lineWidth = 15;
+      offCtx.lineWidth = 20;
       offCtx.beginPath();
-      offCtx.moveTo(cx + 22, cy - 44);
-      offCtx.lineTo(cx + 58, cy + 44);
+      offCtx.moveTo(cx + 22, cy - 56);
+      offCtx.lineTo(cx + 68, cy + 56);
       offCtx.stroke();
       return;
     }
 
     if (labName === "Google DeepMind") {
-      // Gemini 4-point spark + small companion spark
-      drawFourPointStar(offCtx, cx - 8, cy + 2, 58, 12);
-      drawFourPointStar(offCtx, cx + 52, cy - 42, 18, 4);
+      // Gemini concave 4-point primary spark + secondary corner spark
+      drawFourPointStar(offCtx, cx - 12, cy + 4, 86, 16);
+      drawFourPointStar(offCtx, cx + 68, cy - 56, 28, 5);
       return;
     }
 
     if (labName === "Nvidia") {
-      // Concentric spiral eye emblem
+      // Iconic split almond eye + inward coiling spiral
+      offCtx.lineWidth = 13;
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 82, cy + 2);
+      offCtx.quadraticCurveTo(cx - 4, cy - 66, cx + 82, cy + 2);
+      offCtx.quadraticCurveTo(cx - 4, cy + 66, cx - 82, cy + 2);
+      offCtx.closePath();
+      offCtx.stroke();
+
       offCtx.lineWidth = 11;
       offCtx.beginPath();
-      offCtx.arc(cx, cy + 2, 56, Math.PI * 0.9, Math.PI * 2.15);
+      offCtx.arc(cx + 2, cy + 2, 34, Math.PI * 0.85, Math.PI * 2.22);
       offCtx.stroke();
 
       offCtx.beginPath();
-      offCtx.arc(cx + 4, cy + 4, 37, -Math.PI * 0.35, Math.PI * 1.1);
-      offCtx.stroke();
-
-      offCtx.beginPath();
-      offCtx.arc(cx, cy + 2, 18, Math.PI * 0.75, Math.PI * 2.25);
+      offCtx.arc(cx + 2, cy + 2, 16, -Math.PI * 0.35, Math.PI * 1.15);
       offCtx.stroke();
 
       offCtx.beginPath();
       offCtx.arc(cx + 2, cy + 2, 6, 0, Math.PI * 2);
       offCtx.fill();
+
+      // Clean diagonal eye notch cutout on left edge
+      offCtx.globalCompositeOperation = "destination-out";
+      offCtx.lineWidth = 10;
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 90, cy - 42);
+      offCtx.lineTo(cx - 32, cy - 6);
+      offCtx.stroke();
+      offCtx.globalCompositeOperation = "source-over";
       return;
     }
 
     if (labName === "DeepSeek") {
-      // Minimalist whale body + tail fin + wave curve
+      // Sleek whale facing left with distinct tail flukes & eye cutout
       offCtx.beginPath();
-      offCtx.moveTo(cx - 56, cy + 10);
-      offCtx.bezierCurveTo(cx - 56, cy - 40, cx + 22, cy - 48, cx + 44, cy - 6);
-      offCtx.bezierCurveTo(cx + 54, cy + 14, cx + 32, cy + 36, cx - 10, cy + 36);
-      offCtx.bezierCurveTo(cx - 38, cy + 36, cx - 56, cy + 24, cx - 56, cy + 10);
+      offCtx.moveTo(cx - 84, cy + 10);
+      offCtx.bezierCurveTo(cx - 86, cy - 54, cx + 10, cy - 68, cx + 44, cy - 12);
+      offCtx.bezierCurveTo(cx + 58, cy + 10, cx + 42, cy + 50, cx - 18, cy + 50);
+      offCtx.bezierCurveTo(cx - 58, cy + 50, cx - 82, cy + 32, cx - 84, cy + 10);
+      offCtx.closePath();
       offCtx.fill();
 
+      // Upper dorsal crest + sweeping twin tail flukes
       offCtx.beginPath();
-      offCtx.moveTo(cx + 34, cy + 6);
-      offCtx.quadraticCurveTo(cx + 68, cy - 28, cx + 76, cy - 36);
-      offCtx.quadraticCurveTo(cx + 66, cy - 2, cx + 46, cy + 14);
-      offCtx.quadraticCurveTo(cx + 68, cy + 20, cx + 76, cy + 34);
-      offCtx.quadraticCurveTo(cx + 52, cy + 28, cx + 32, cy + 18);
+      offCtx.moveTo(cx + 32, cy + 8);
+      offCtx.quadraticCurveTo(cx + 76, cy - 34, cx + 92, cy - 50);
+      offCtx.quadraticCurveTo(cx + 80, cy - 2, cx + 56, cy + 18);
+      offCtx.quadraticCurveTo(cx + 88, cy + 28, cx + 94, cy + 48);
+      offCtx.quadraticCurveTo(cx + 60, cy + 42, cx + 30, cy + 24);
+      offCtx.closePath();
       offCtx.fill();
 
-      offCtx.clearRect(cx - 34, cy - 12, 10, 10);
+      // Eye + ventral curve detail cutout
+      offCtx.globalCompositeOperation = "destination-out";
+      offCtx.beginPath();
+      offCtx.arc(cx - 46, cy - 6, 7, 0, Math.PI * 2);
+      offCtx.fill();
+      offCtx.lineWidth = 5;
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 64, cy + 28);
+      offCtx.quadraticCurveTo(cx - 18, cy + 44, cx + 22, cy + 28);
+      offCtx.stroke();
+      offCtx.globalCompositeOperation = "source-over";
       return;
     }
 
-    if (labName === "Kimi (Moonshot AI)") {
-      // Crescent moon + star beacon
+    if (labName === "Kimi") {
+      // Bold crescent moon + sharp 4-point star
       offCtx.beginPath();
-      offCtx.arc(cx - 8, cy + 4, 52, 0, Math.PI * 2);
+      offCtx.arc(cx - 14, cy + 6, 70, 0, Math.PI * 2);
       offCtx.fill();
+
       offCtx.globalCompositeOperation = "destination-out";
       offCtx.beginPath();
-      offCtx.arc(cx + 18, cy - 10, 44, 0, Math.PI * 2);
+      offCtx.arc(cx + 16, cy - 12, 56, 0, Math.PI * 2);
       offCtx.fill();
       offCtx.globalCompositeOperation = "source-over";
-      drawFourPointStar(offCtx, cx + 44, cy - 32, 20, 4);
+
+      drawFourPointStar(offCtx, cx + 54, cy - 42, 26, 5);
       return;
     }
 
     if (labName === "Meta AI") {
-      // Bold continuous infinity loop
-      offCtx.lineWidth = 15;
+      // Authentic Meta continuous Mobius infinity loop
+      offCtx.lineWidth = 20;
       offCtx.beginPath();
-      for (let t = 0; t <= 120; t++) {
-        const th = (t / 120) * Math.PI * 2;
+      for (let t = 0; t <= 160; t++) {
+        const th = (t / 160) * Math.PI * 2;
         const denom = 1 + Math.sin(th) * Math.sin(th);
-        const x = cx + (72 * Math.cos(th)) / denom;
-        const y = cy + (54 * Math.sin(th) * Math.cos(th)) / denom;
+        const x = cx + (98 * Math.cos(th)) / denom;
+        const baseY = (76 * Math.sin(th) * Math.cos(th)) / denom;
+        const tiltScale = baseY > 0 ? 1.15 : 0.92;
+        const y = cy + baseY * tiltScale;
         if (t === 0) offCtx.moveTo(x, y);
         else offCtx.lineTo(x, y);
       }
@@ -187,22 +244,22 @@
       return;
     }
 
-    // Default ("전체"): Bold architectural "AI" lettering
-    offCtx.font = "900 118px 'Inter', 'Noto Sans KR', system-ui, sans-serif";
+    // Default ("전체"): Crisp geometric "AI" monogram
+    offCtx.font = "900 162px 'Inter', 'Noto Sans KR', system-ui, sans-serif";
     offCtx.textAlign = "center";
     offCtx.textBaseline = "middle";
-    offCtx.fillText("AI", cx, cy + 4);
+    offCtx.fillText("AI", cx, cy + 6);
   }
 
   function sampleTargets(labName) {
     renderShapeToOffscreen(labName);
     const img = offCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
     const raw = [];
-    const step = 4;
+    const step = 3;
     for (let y = 2; y < SAMPLE_H - 2; y += step) {
       for (let x = 2; x < SAMPLE_W - 2; x += step) {
         const alpha = img[(y * SAMPLE_W + x) * 4 + 3];
-        if (alpha > 110) {
+        if (alpha > 115) {
           raw.push({
             nx: (x - SAMPLE_W * 0.5) / (SAMPLE_W * 0.5),
             ny: (y - SAMPLE_H * 0.5) / (SAMPLE_H * 0.5)
@@ -212,7 +269,6 @@
     }
     if (!raw.length) return [{ nx: 0, ny: 0 }];
 
-    // Deterministic spread across full pool size
     const targets = [];
     for (let i = 0; i < POOL_SIZE; i++) {
       const idx = Math.floor((i / POOL_SIZE) * raw.length) % raw.length;
@@ -248,8 +304,8 @@
       tr: 96,
       tg: 165,
       tb: 250,
-      seed: i * 0.37,
-      size: 1.55 + (i % 4) * 0.32
+      seed: i * 0.31,
+      size: 1.08 + (i % 3) * 0.16
     });
   }
 
@@ -263,7 +319,7 @@
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const p = particles[i];
-      const tgt = targets[(i * 17) % targets.length];
+      const tgt = targets[(i * 29) % targets.length];
       p.tnx = tgt.nx;
       p.tny = tgt.ny;
       const mix = Math.min(1, Math.max(0, (tgt.nx + 1) * 0.5));
@@ -299,12 +355,12 @@
   function drawFrame() {
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-    const isWide = width >= 760;
 
-    const cx = isWide ? width * 0.77 : width * 0.68;
-    const cy = height * 0.50;
-    const spanX = isWide ? Math.min(200, width * 0.21) : Math.min(130, width * 0.30);
-    const spanY = Math.min(120, height * 0.36);
+    // Identical size and right-aligned placement on both PC and Mobile
+    const spanX = Math.min(126, width * 0.34);
+    const spanY = spanX * (SAMPLE_H / SAMPLE_W);
+    const cx = Math.max(spanX + 12, width - 156);
+    const cy = Math.max(spanY + 12, Math.min(height - spanY - 12, 138));
 
     const pair = PALETTES[currentLab][isDark ? "dark" : "light"];
     const c1 = pair[0];
@@ -316,16 +372,16 @@
     ctx.arc(cx, cy, spanX * 1.15, 0, Math.PI * 2);
     ctx.fill();
 
-    const baseAlpha = isWide ? (isDark ? 0.84 : 0.76) : (isDark ? 0.42 : 0.34);
+    const baseAlpha = isDark ? 0.88 : 0.82;
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const p = particles[i];
-      const wobbleX = reducedMotion ? 0 : Math.sin(phase * 1.4 + p.seed) * 1.3;
-      const wobbleY = reducedMotion ? 0 : Math.cos(phase * 1.2 + p.seed * 1.3) * 1.3;
+      const wobbleX = reducedMotion ? 0 : Math.sin(phase * 1.4 + p.seed) * 0.38;
+      const wobbleY = reducedMotion ? 0 : Math.cos(phase * 1.2 + p.seed * 1.3) * 0.38;
       const sx = cx + p.nx * spanX + wobbleX;
       const sy = cy + p.ny * spanY + wobbleY;
 
-      const shimmer = 0.85 + 0.15 * Math.sin(phase * 2 + p.seed);
+      const shimmer = 0.88 + 0.12 * Math.sin(phase * 2 + p.seed);
       ctx.fillStyle =
         "rgba(" +
         Math.round(p.r) + "," +
@@ -343,8 +399,8 @@
     phase += 0.03;
     for (let i = 0; i < POOL_SIZE; i++) {
       const p = particles[i];
-      p.nx += (p.tnx - p.nx) * 0.11;
-      p.ny += (p.tny - p.ny) * 0.11;
+      p.nx += (p.tnx - p.nx) * 0.13;
+      p.ny += (p.tny - p.ny) * 0.13;
       p.r += (p.tr - p.r) * 0.09;
       p.g += (p.tg - p.g) * 0.09;
       p.b += (p.tb - p.b) * 0.09;
