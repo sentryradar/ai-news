@@ -8,13 +8,15 @@ import json
 import os
 import random
 import re
+import signal
 import sys
 import time
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Iterator, Literal
 from urllib.parse import urlparse
 
 import requests
@@ -363,13 +365,32 @@ def is_rate_limit_error(exc: Exception) -> bool:
     return any(m in msg for m in ("429", "resource_exhausted", "rate limit", "quota"))
 
 
+@contextmanager
+def _wall_clock_timeout(seconds: int) -> Iterator[None]:
+    """Enforce a hard POSIX wall-clock cap around SDK calls with internal retries."""
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+
+    def _raise_timeout(_signum: int, _frame: Any) -> None:
+        raise TimeoutError(f"Gemini call exceeded {seconds}s wall-clock timeout")
+
+    prev_handler = signal.signal(signal.SIGALRM, _raise_timeout)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, prev_handler)
+
+
 def call_gemini_with_retry_and_fallback(
     client: Any,
     system_instruction: str,
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with timeout cap, fast 429 retry, and 3-tier fallback."""
+    """Call Gemini models with 75s wall-clock cap, fast 429 retry, and 3-tier fallback."""
     model_chain = resolve_model_chain()
     last_error: Exception | None = None
 
@@ -381,18 +402,19 @@ def call_gemini_with_retry_and_fallback(
                 flush=True,
             )
             try:
-                interaction = client.interactions.create(
-                    model=model_name,
-                    system_instruction=system_instruction,
-                    input=prompt,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": schema,
-                    },
-                    store=False,
-                    timeout=45.0,
-                )
+                with _wall_clock_timeout(75):
+                    interaction = client.interactions.create(
+                        model=model_name,
+                        system_instruction=system_instruction,
+                        input=prompt,
+                        response_format={
+                            "type": "text",
+                            "mime_type": "application/json",
+                            "schema": schema,
+                        },
+                        store=False,
+                        timeout=45.0,
+                    )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
