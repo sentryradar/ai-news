@@ -20,7 +20,7 @@ from typing import Any, Iterator, Literal
 from urllib.parse import urlparse
 
 import requests
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = ROOT_DIR / "templates" / "ai_news_post.html"
@@ -562,6 +562,20 @@ def load_news_index() -> dict[str, Any]:
     return json.loads(INDEX_DATA_PATH.read_text(encoding="utf-8"))
 
 
+def strip_schema_constraints(node: Any) -> Any:
+    """Recursively remove regex and length constraints to keep Gemini schemas compact."""
+    if isinstance(node, dict):
+        excluded = {"pattern", "minLength", "maxLength", "minItems", "maxItems"}
+        return {
+            key: strip_schema_constraints(value)
+            for key, value in node.items()
+            if key not in excluded
+        }
+    if isinstance(node, list):
+        return [strip_schema_constraints(item) for item in node]
+    return node
+
+
 def request_gemini_ai_news(
     lookback_days: int,
     active_story_keys: list[str],
@@ -583,12 +597,22 @@ def request_gemini_ai_news(
         client=client,
         system_instruction=system_instruction,
         prompt=build_prompt(lookback_days, active_story_keys, candidates),
-        schema=AiNewsBatchResponse.model_json_schema(),
+        schema=strip_schema_constraints(AiNewsBatchResponse.model_json_schema()),
     )
     if not raw_json:
         return []
-    parsed = AiNewsBatchResponse.model_validate_json(raw_json)
-    return parsed.items
+    payload = json.loads(raw_json)
+    raw_items = payload.get("items", []) if isinstance(payload, dict) else []
+    if not isinstance(raw_items, list):
+        return []
+
+    validated_items: list[AiNewsItem] = []
+    for raw_item in raw_items:
+        try:
+            validated_items.append(AiNewsItem.model_validate(raw_item))
+        except ValidationError as exc:
+            print(f"[SKIP invalid schema item] {exc}")
+    return validated_items[:5]
 
 
 def fixture_ai_news_items() -> list[AiNewsItem]:
