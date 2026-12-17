@@ -8,17 +8,19 @@ import json
 import os
 import random
 import re
+import signal
 import sys
 import time
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Iterator, Literal
 from urllib.parse import urlparse
 
 import requests
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_PATH = ROOT_DIR / "templates" / "ai_news_post.html"
@@ -38,7 +40,7 @@ AllowedLab = Literal[
     "Google DeepMind",
     "Nvidia",
     "DeepSeek",
-    "Kimi (Moonshot AI)",
+    "Kimi",
     "Meta AI",
 ]
 
@@ -302,7 +304,7 @@ def build_prompt(
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
         "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
         "- 대상 조직: OpenAI, Anthropic, Google DeepMind(범용 LLM/LMM), Nvidia(컴퓨트 GPU·네트워킹·데이터센터 인프라), "
-        "DeepSeek, Kimi (Moonshot AI), Meta AI\n"
+        "DeepSeek, Kimi, Meta AI\n"
         "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, GPU/HBM/네트워킹/데이터센터 인프라, 프론티어 AI 규제\n\n"
         "엄격한 제외 범위 (하나라도 해당하면 절대 포함하지 말 것):\n"
         "- 피지컬 AI / 로보틱스 / 휴머노이드 / 자율주행 하드웨어\n"
@@ -363,13 +365,32 @@ def is_rate_limit_error(exc: Exception) -> bool:
     return any(m in msg for m in ("429", "resource_exhausted", "rate limit", "quota"))
 
 
+@contextmanager
+def _wall_clock_timeout(seconds: int) -> Iterator[None]:
+    """Enforce a hard POSIX wall-clock cap around SDK calls with internal retries."""
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+
+    def _raise_timeout(_signum: int, _frame: Any) -> None:
+        raise TimeoutError(f"Gemini call exceeded {seconds}s wall-clock timeout")
+
+    prev_handler = signal.signal(signal.SIGALRM, _raise_timeout)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, prev_handler)
+
+
 def call_gemini_with_retry_and_fallback(
     client: Any,
     system_instruction: str,
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with timeout cap, fast 429 retry, and 3-tier fallback."""
+    """Call Gemini models with 75s wall-clock cap, fast 429 retry, and 3-tier fallback."""
     model_chain = resolve_model_chain()
     last_error: Exception | None = None
 
@@ -381,18 +402,19 @@ def call_gemini_with_retry_and_fallback(
                 flush=True,
             )
             try:
-                interaction = client.interactions.create(
-                    model=model_name,
-                    system_instruction=system_instruction,
-                    input=prompt,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": schema,
-                    },
-                    store=False,
-                    timeout=45.0,
-                )
+                with _wall_clock_timeout(75):
+                    interaction = client.interactions.create(
+                        model=model_name,
+                        system_instruction=system_instruction,
+                        input=prompt,
+                        response_format={
+                            "type": "text",
+                            "mime_type": "application/json",
+                            "schema": schema,
+                        },
+                        store=False,
+                        timeout=45.0,
+                    )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
@@ -540,6 +562,20 @@ def load_news_index() -> dict[str, Any]:
     return json.loads(INDEX_DATA_PATH.read_text(encoding="utf-8"))
 
 
+def strip_schema_constraints(node: Any) -> Any:
+    """Recursively remove regex and length constraints to keep Gemini schemas compact."""
+    if isinstance(node, dict):
+        excluded = {"pattern", "minLength", "maxLength", "minItems", "maxItems"}
+        return {
+            key: strip_schema_constraints(value)
+            for key, value in node.items()
+            if key not in excluded
+        }
+    if isinstance(node, list):
+        return [strip_schema_constraints(item) for item in node]
+    return node
+
+
 def request_gemini_ai_news(
     lookback_days: int,
     active_story_keys: list[str],
@@ -561,12 +597,22 @@ def request_gemini_ai_news(
         client=client,
         system_instruction=system_instruction,
         prompt=build_prompt(lookback_days, active_story_keys, candidates),
-        schema=AiNewsBatchResponse.model_json_schema(),
+        schema=strip_schema_constraints(AiNewsBatchResponse.model_json_schema()),
     )
     if not raw_json:
         return []
-    parsed = AiNewsBatchResponse.model_validate_json(raw_json)
-    return parsed.items
+    payload = json.loads(raw_json)
+    raw_items = payload.get("items", []) if isinstance(payload, dict) else []
+    if not isinstance(raw_items, list):
+        return []
+
+    validated_items: list[AiNewsItem] = []
+    for raw_item in raw_items:
+        try:
+            validated_items.append(AiNewsItem.model_validate(raw_item))
+        except ValidationError as exc:
+            print(f"[SKIP invalid schema item] {exc}")
+    return validated_items[:5]
 
 
 def fixture_ai_news_items() -> list[AiNewsItem]:
