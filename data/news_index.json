@@ -1,80 +1,60 @@
 {
   "items": [
     {
+      "id": "META-20261216-MUSE-US",
       "title": "Meta AI, 미국 내 Meta AI 글래스에 Muse 적용",
-      "url": "posts/20261216-meta-20261216-muse-us.html",
       "date": "2026-12-16",
       "lab": "Meta AI",
       "topic": "에이전트 및 어시스턴트 기능",
       "summary": "미국 내 Meta AI 글래스에 연결된 앱과 서비스 접근, 기기 간 대화 연속성, 사용자 지정 호출어를 지원하는 Muse 업그레이드가 적용됩니다.",
-      "metrics": [
-        "미국 지역 출시",
-        "연결 앱·교차 기기 대화 지원"
-      ],
       "takeaway": "Meta AI가 외부 서비스 연동과 기기 간 컨텍스트 유지를 통해 어시스턴트 에이전트 기능을 확장하고 있습니다.",
       "source_name": "TechCrunch",
       "source_url": "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/",
       "is_followup": false
     },
     {
-      "title": "Google DeepMind, Gemini 4의 과학 연구 가속 사례 공개",
-      "url": "posts/20261215-gdm-20261215-gemini-4-science.html",
-      "date": "2026-12-15",
-      "lab": "Google DeepMind",
-      "topic": "파운데이션 모델 활용",
-      "summary": "Google DeepMind가 Gemini 4 모델이 과학자들의 연구 가속을 지원하는 방식을 소개했습니다.",
-      "metrics": [
-        "Gemini 4",
-        "과학 연구 지원"
-      ],
-      "takeaway": "범용 프론티어 모델인 Gemini 4가 연구 워크플로 보조 도구로 활용 범위를 넓히고 있습니다.",
-      "source_name": "Google DeepMind",
-      "source_url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
-      "is_followup": false
-    },
-    {
+      "id": "GDM-20261216-GEMINI-TITANIUM",
       "title": "Google DeepMind, Gemini Titanium 기반 프론티어 사이버 방어 발표",
-      "url": "posts/20261216-gdm-20261216-gemini-titanium.html",
       "date": "2026-12-16",
       "lab": "Google DeepMind",
       "topic": "사이버 방어 모델",
       "summary": "Google DeepMind가 Gemini Titanium을 활용한 프론티어 사이버 방어 역량 고도화 내용을 공개했습니다.",
-      "metrics": [
-        "Gemini Titanium",
-        "프론티어 사이버 방어"
-      ],
       "takeaway": "주요 AI 연구소가 차세대 파운데이션 모델을 사이버 보안 방어 영역으로 특화 적용하는 움직임이 이어지고 있습니다.",
       "source_name": "Google DeepMind",
       "source_url": "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/",
       "is_followup": false
     },
     {
+      "id": "GDM-20261216-GEMINI-LIVE-1",
       "title": "Google DeepMind, Gemini Live 1 및 Gemini Live Duplex 1 공개",
-      "url": "posts/20261216-gdm-20261216-gemini-live-1.html",
       "date": "2026-12-16",
       "lab": "Google DeepMind",
       "topic": "멀티모달 대화 모델",
       "summary": "Google DeepMind가 자연스러운 대화를 위한 Gemini Live 1 및 Gemini Live Duplex 1을 소개했습니다.",
-      "metrics": [
-        "Gemini Live 1",
-        "Gemini Live Duplex 1"
-      ],
       "takeaway": "전용 실시간 대화 모델 라인업을 통해 양방향 멀티모달 상호작용 고도화를 추진하고 있습니다.",
       "source_name": "Google DeepMind",
       "source_url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
       "is_followup": false
     },
     {
+      "id": "GDM-20261215-GEMINI-4-SCIENCE",
+      "title": "Google DeepMind, Gemini 4의 과학 연구 가속 사례 공개",
+      "date": "2026-12-15",
+      "lab": "Google DeepMind",
+      "topic": "파운데이션 모델 활용",
+      "summary": "Google DeepMind가 Gemini 4 모델이 과학자들의 연구 가속을 지원하는 방식을 소개했습니다.",
+      "takeaway": "범용 프론티어 모델인 Gemini 4가 연구 워크플로 보조 도구로 활용 범위를 넓히고 있습니다.",
+      "source_name": "Google DeepMind",
+      "source_url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
+      "is_followup": false
+    },
+    {
+      "id": "OPENAI-20261215-GPT6-CYBER",
       "title": "OpenAI, GPT-6 Cyber로 NGINX HTTP/2 취약점 평가",
-      "url": "posts/20261215-openai-20261215-gpt6-cyber.html",
       "date": "2026-12-15",
       "lab": "OpenAI",
       "topic": "사이버 보안 모델 연구",
       "summary": "OpenAI가 GPT-6 Cyber와 동적 위어드 머신 프로그래밍 기법을 활용해 NGINX HTTP/2 취약점의 악용 가능성을 평가했습니다.",
-      "metrics": [
-        "GPT-6 Cyber",
-        "NGINX HTTP/2 취약점 분석"
-      ],
       "takeaway": "프론티어 AI 모델의 취약점 분석 역량이 실제 서버 소프트웨어의 보안 위험을 재평가하는 데 활용되고 있습니다.",
       "source_name": "OpenAI Blog",
       "source_url": "https://openai.com/index/dynamic-weird-machine-programming",
