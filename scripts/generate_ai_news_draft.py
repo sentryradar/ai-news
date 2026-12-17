@@ -1,4 +1,4 @@
-"""Automated Frontier AI Labs & Infrastructure news draft generator."""
+"""Automated Frontier AI Labs news generator with RSS pre-check and 429 fallback."""
 
 from __future__ import annotations
 
@@ -6,10 +6,13 @@ import argparse
 import html
 import json
 import os
+import random
 import re
 import sys
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlparse
@@ -24,7 +27,9 @@ INDEX_DATA_PATH = ROOT_DIR / "data" / "news_index.json"
 POSTS_DIR = ROOT_DIR / "posts"
 
 BASE_URL = "https://sentryradar.github.io/ai-news"
-GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
+DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 RETENTION_DAYS = 14
 
 AllowedLab = Literal[
@@ -45,6 +50,7 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "ai.google.dev",
     "nvidia.com",
     "nvidianews.nvidia.com",
+    "blogs.nvidia.com",
     "developer.nvidia.com",
     "deepseek.com",
     "api-docs.deepseek.com",
@@ -62,11 +68,41 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "arstechnica.com",
 )
 
+FRONTIER_LAB_KEYWORDS: tuple[str, ...] = (
+    "openai",
+    "chatgpt",
+    "gpt-",
+    "anthropic",
+    "claude",
+    "deepmind",
+    "gemini",
+    "nvidia",
+    "blackwell",
+    "rubin",
+    "h200",
+    "b200",
+    "gb200",
+    "cuda",
+    "deepseek",
+    "kimi",
+    "moonshot",
+    "meta ai",
+    "llama",
+    "foundation model",
+    "reasoning model",
+    "datacenter",
+    "data center",
+    "ai chip",
+    "gpu",
+)
+
 EXCLUDED_DOMAIN_KEYWORDS: tuple[str, ...] = (
     "휴머노이드",
     "로보틱스",
     "피지컬 ai",
     "physical ai",
+    "humanoid",
+    "robotics",
     "이족보행",
     "자율주행 로보택시",
     "임상시험",
@@ -74,6 +110,8 @@ EXCLUDED_DOMAIN_KEYWORDS: tuple[str, ...] = (
     "환자 진단",
     "의료기기",
     "임상 ai",
+    "hospital ai",
+    "clinical trial",
     "웨트랩",
     "wet lab",
     "wet-lab",
@@ -82,7 +120,6 @@ EXCLUDED_DOMAIN_KEYWORDS: tuple[str, ...] = (
     "단백질 구조 예측",
     "genomics",
     "drug discovery",
-    "clinical trial",
 )
 
 BANNED_SLOP_PHRASES: tuple[str, ...] = (
@@ -135,48 +172,132 @@ class AiNewsBatchResponse(BaseModel):
     items: list[AiNewsItem] = Field(default_factory=list, max_length=5)
 
 
-def fetch_recent_rss_headlines() -> str:
-    """Fetch recent titles/links from public official AI lab & tech media RSS feeds."""
+def resolve_model_chain() -> list[str]:
+    """Read deduplicated 3-tier Gemini model fallback chain from env vars."""
+    raw_models = [
+        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
+        os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
+        or DEFAULT_FALLBACK_MODEL,
+        os.getenv("GEMINI_FINAL_FALLBACK_MODEL", DEFAULT_FINAL_FALLBACK_MODEL).strip()
+        or DEFAULT_FINAL_FALLBACK_MODEL,
+    ]
+    chain: list[str] = []
+    for model_name in raw_models:
+        if model_name not in chain:
+            chain.append(model_name)
+    return chain
+
+
+def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
+    """Parse RFC 2822 or ISO RSS timestamp into UTC datetime."""
+    if not raw_date:
+        return None
+    cleaned = raw_date.strip()
+    try:
+        dt = parsedate_to_datetime(cleaned)
+        return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        pass
+    try:
+        dt = datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+        return dt.astimezone(timezone.utc) if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def is_frontier_candidate_text(text: str) -> bool:
+    """Verify RSS candidate matches frontier labs/infra and excludes banned fields."""
+    lowered = text.lower()
+    if any(banned in lowered for banned in EXCLUDED_DOMAIN_KEYWORDS):
+        return False
+    return any(keyword in lowered for keyword in FRONTIER_LAB_KEYWORDS)
+
+
+def collect_ai_news_candidates(
+    lookback_days: int,
+    reported_map: dict[str, Any],
+    seen_urls: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Pre-check public RSS feeds for unseen frontier AI candidates before calling Gemini."""
     feeds = [
         ("OpenAI Blog", "https://openai.com/news/rss.xml"),
         ("Google DeepMind", "https://deepmind.google/blog/rss.xml"),
         ("Nvidia Blog", "https://blogs.nvidia.com/feed/"),
-        ("TechCrunch AI", "https://techcrunch.com/category/artificial-intelligence/feed/"),
-        ("The Verge AI", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"),
+        ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"),
+        ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"),
+        ("VentureBeat", "https://venturebeat.com/category/ai/feed/"),
         ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/technology-lab"),
     ]
-    snippets: list[str] = []
-    for label, url in feeds:
+    reported_source_urls = {
+        str(entry.get("source_url", "")).strip()
+        for entry in reported_map.values()
+        if isinstance(entry, dict)
+    }
+    cutoff_dt = datetime.now(timezone.utc) - timedelta(days=lookback_days)
+    candidates: list[dict[str, str]] = []
+    batch_urls: set[str] = set()
+
+    for source_label, feed_url in feeds:
         try:
             resp = requests.get(
-                url,
+                feed_url,
                 headers={"User-Agent": "SentryRadarBot/1.0 (+https://sentryradar.github.io/)"},
                 timeout=10,
             )
             if not resp.ok:
                 continue
             root = ET.fromstring(resp.text)
-            entries: list[str] = []
-            for item_el in root.findall(".//item")[:3]:
+            for item_el in root.findall(".//item")[:8]:
                 title_el = item_el.find("title")
                 link_el = item_el.find("link")
-                if title_el is not None and title_el.text:
-                    link_text = link_el.text.strip() if link_el is not None and link_el.text else ""
-                    entries.append(f"{title_el.text.strip()} ({link_text})")
-            if entries:
-                snippets.append(f"[RSS {label}] " + " | ".join(entries))
+                pub_el = item_el.find("pubDate")
+                desc_el = item_el.find("description")
+                title = title_el.text.strip() if title_el is not None and title_el.text else ""
+                link = link_el.text.strip() if link_el is not None and link_el.text else ""
+                if not title or not link or link in batch_urls:
+                    continue
+                if link in reported_source_urls or link in seen_urls:
+                    continue
+                pub_dt = parse_rss_pubdate(pub_el.text if pub_el is not None else None)
+                if pub_dt is not None and pub_dt < cutoff_dt:
+                    continue
+                desc = desc_el.text.strip() if desc_el is not None and desc_el.text else ""
+                clean_desc = re.sub(r"<[^>]+>", " ", desc)[:320].strip()
+                if not is_frontier_candidate_text(f"{title} {clean_desc}"):
+                    continue
+                batch_urls.add(link)
+                pub_iso = (
+                    pub_dt.strftime("%Y-%m-%d")
+                    if pub_dt is not None
+                    else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                )
+                candidates.append(
+                    {
+                        "source_name": source_label,
+                        "title": title,
+                        "url": link,
+                        "published_date": pub_iso,
+                        "snippet": clean_desc,
+                    }
+                )
         except (requests.RequestException, ET.ParseError):
             continue
-    return "\n".join(snippets) if snippets else "없음 (Google Search 그라운딩으로 직접 확인)"
+
+    return candidates
 
 
-def build_prompt(lookback_days: int, active_story_keys: list[str], rss_context: str) -> str:
-    """Build deterministic prompt for Frontier AI Labs & Compute Infrastructure news."""
+def build_prompt(
+    lookback_days: int,
+    active_story_keys: list[str],
+    candidates: list[dict[str, str]],
+) -> str:
+    """Build deterministic prompt grounded solely on pre-filtered RSS candidates."""
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
         "%Y-%m-%d"
     )
     active_keys_text = ", ".join(active_story_keys) if active_story_keys else "없음"
+    candidates_json = json.dumps(candidates[:15], ensure_ascii=False, indent=2)
     return (
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
         "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
@@ -187,17 +308,16 @@ def build_prompt(lookback_days: int, active_story_keys: list[str], rss_context: 
         "- 피지컬 AI / 로보틱스 / 휴머노이드 / 자율주행 하드웨어\n"
         "- 임상·병원 헬스케어 AI / 의료 진단 / 환자 치료\n"
         "- 웨트랩(바이오·신약·유전체·단백질 연구)\n\n"
-        "출처 규칙:\n"
-        "- 각 랩 공식 블로그 또는 TechCrunch, The Verge, Reuters, Bloomberg, CNBC, VentureBeat, Ars Technica만 인용하십시오.\n\n"
-        "카드 및 문체 규칙:\n"
-        "1. 1카드 = 1뉴스 원칙: 서로 다른 기업이나 별개 보고서를 하나의 항목으로 절대 병합하지 마십시오.\n"
-        "2. 모든 항목에 metrics(정량 수치 칩 1~4개, 예: 'API 입력 -40%', '1M 컨텍스트', 'GB200 10만 장')와 1줄 테크 시사점(takeaway)을 포함하십시오.\n"
-        "3. 문체는 객관적이고 차분한 ~합니다/~입니다 체로 고정하며 과장·추측 표현을 금지합니다.\n"
-        f"4. 최근 14일 내 이미 다룬 story_key 목록: [{active_keys_text}]. "
+        "출처 및 작성 규칙 (Google Search 그라운딩 미사용):\n"
+        "1. 아래 사전 수집된 RSS 후보 목록에 있는 URL과 사실만 바탕으로 작성하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
+        "2. 1카드 = 1뉴스 원칙: 서로 다른 기업이나 별개 보고서를 하나의 항목으로 절대 병합하지 마십시오.\n"
+        "3. 모든 항목에 metrics(정량 수치 칩 1~4개, 근거 수치가 제목/요약에 없으면 범위·모델 세대 등 확인된 팩트 칩)와 1줄 테크 시사점(takeaway)을 포함하십시오.\n"
+        "4. 문체는 객관적이고 차분한 ~합니다/~입니다 체로 고정하며 과장·추측 표현을 금지합니다.\n"
+        f"5. 최근 14일 내 이미 다룬 story_key 목록: [{active_keys_text}]. "
         "동일 사안의 단순 재보도는 제외하고, 출시·가격 변경·규제 등 실질적 신규 사실이 있을 때만 "
         "is_material_followup=true, followup_type=('출시'|'가격 변경'|'규제')로 작성하십시오.\n"
-        "5. 검증된 신규 소식이 없으면 items를 빈 배열 []로 반환하십시오.\n\n"
-        f"사전 조회 RSS 헤드라인 참고:\n{rss_context}\n"
+        "6. 기준에 부합하는 신규 프론티어 AI 소식이 없으면 items를 빈 배열 []로 반환하십시오.\n\n"
+        f"사전 수집된 RSS 후보 목록:\n{candidates_json}\n"
     )
 
 
@@ -216,6 +336,88 @@ def extract_json_text(interaction: Any) -> str:
     if raw.startswith("```"):
         raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.DOTALL).strip()
     return raw
+
+
+def is_retryable_api_error(exc: Exception) -> bool:
+    """Detect HTTP 429, 503 service unavailable, timeouts, or transient overload errors."""
+    msg = str(exc).lower()
+    markers = (
+        "429",
+        "503",
+        "resource_exhausted",
+        "rate limit",
+        "quota",
+        "service_unavailable",
+        "high demand",
+        "unavailable",
+        "overloaded",
+        "timeout",
+        "timed out",
+    )
+    return any(marker in msg for marker in markers)
+
+
+def is_rate_limit_error(exc: Exception) -> bool:
+    """Detect HTTP 429 / quota limit specifically to allow short same-model retry."""
+    msg = str(exc).lower()
+    return any(m in msg for m in ("429", "resource_exhausted", "rate limit", "quota"))
+
+
+def call_gemini_with_retry_and_fallback(
+    client: Any,
+    system_instruction: str,
+    prompt: str,
+    schema: dict[str, Any],
+) -> str:
+    """Call Gemini models with timeout cap, fast 429 retry, and 3-tier fallback."""
+    model_chain = resolve_model_chain()
+    last_error: Exception | None = None
+
+    for tier_idx, model_name in enumerate(model_chain):
+        max_attempts = 2
+        for attempt in range(1, max_attempts + 1):
+            print(
+                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+                flush=True,
+            )
+            try:
+                interaction = client.interactions.create(
+                    model=model_name,
+                    system_instruction=system_instruction,
+                    input=prompt,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                    store=False,
+                    timeout=45.0,
+                )
+                return extract_json_text(interaction)
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if not is_retryable_api_error(exc):
+                    raise
+                if is_rate_limit_error(exc) and attempt < max_attempts:
+                    wait_sec = 3.0 + random.uniform(0.0, 0.5)
+                    print(
+                        f"[Retry] {model_name} hit 429/quota; waiting {wait_sec:.2f}s",
+                        flush=True,
+                    )
+                    time.sleep(wait_sec)
+                    continue
+                if tier_idx + 1 < len(model_chain):
+                    next_model = model_chain[tier_idx + 1]
+                    print(
+                        f"[Fallback] {model_name} unavailable/timed out; "
+                        f"switching immediately to {next_model}",
+                        flush=True,
+                    )
+                break
+
+    if last_error is not None:
+        raise last_error
+    return ""
 
 
 def parse_iso_date(date_text: str) -> datetime | None:
@@ -242,16 +444,18 @@ def prune_expired_reports(
     kept: dict[str, Any] = {}
     removed = 0
     for key, entry in reported_map.items():
-        if not isinstance(entry, dict):
-            removed += 1
-            continue
-        ts = parse_iso_date(str(entry.get("recorded_at") or entry.get("published_date") or ""))
+        if isinstance(entry, dict):
+            ts = parse_iso_date(str(entry.get("recorded_at") or entry.get("published_date") or ""))
+        elif isinstance(entry, str):
+            ts = parse_iso_date(entry)
+        else:
+            ts = None
         if ts is None or ts >= cutoff:
             kept[key] = entry
         else:
             removed += 1
     if removed > 0:
-        print(f"[PRUNE] Removed {removed} AI news report record(s) older than {ttl_days} days.")
+        print(f"[PRUNE] Removed {removed} AI news record(s) older than {ttl_days} days.")
     return kept
 
 
@@ -322,8 +526,11 @@ def render_ai_news_post_html(item: AiNewsItem, slug: str, is_followup: bool) -> 
 def load_reported() -> dict[str, Any]:
     """Load 14-day rolling duplicate tracking registry."""
     if not REPORTED_PATH.exists():
-        return {"reported": {}}
-    return json.loads(REPORTED_PATH.read_text(encoding="utf-8"))
+        return {"reported": {}, "seen_urls": {}}
+    data = json.loads(REPORTED_PATH.read_text(encoding="utf-8"))
+    data.setdefault("reported", {})
+    data.setdefault("seen_urls", {})
+    return data
 
 
 def load_news_index() -> dict[str, Any]:
@@ -336,8 +543,9 @@ def load_news_index() -> dict[str, Any]:
 def request_gemini_ai_news(
     lookback_days: int,
     active_story_keys: list[str],
+    candidates: list[dict[str, str]],
 ) -> list[AiNewsItem]:
-    """Call Gemini 3.8 Flash Interactions API with Google Search grounding."""
+    """Call Gemini without Google Search grounding using pre-filtered RSS candidates."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
@@ -345,24 +553,16 @@ def request_gemini_ai_news(
     from google import genai  # pylint: disable=import-outside-toplevel
 
     client = genai.Client(api_key=api_key)
-    rss_context = fetch_recent_rss_headlines()
     system_instruction = (
         "당신은 프론티어 AI 연구소와 컴퓨트 인프라 소식만 엄선하는 객관적 테크 리서치 에디터입니다. "
         "모든 문장은 사실 중심의 ~합니다/~입니다 체로 작성하고, 1카드 1뉴스 원칙을 반드시 지키십시오."
     )
-    interaction = client.interactions.create(
-        model=GEMINI_MODEL,
+    raw_json = call_gemini_with_retry_and_fallback(
+        client=client,
         system_instruction=system_instruction,
-        input=build_prompt(lookback_days, active_story_keys, rss_context),
-        tools=[{"type": "google_search"}],
-        response_format={
-            "type": "text",
-            "mime_type": "application/json",
-            "schema": AiNewsBatchResponse.model_json_schema(),
-        },
-        store=False,
+        prompt=build_prompt(lookback_days, active_story_keys, candidates),
+        schema=AiNewsBatchResponse.model_json_schema(),
     )
-    raw_json = extract_json_text(interaction)
     if not raw_json:
         return []
     parsed = AiNewsBatchResponse.model_validate_json(raw_json)
@@ -418,15 +618,22 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Prune stale tracking records, fetch frontier AI news, and emit HTML drafts."""
+    """Prune stale records, pre-check RSS feeds, call Gemini only if needed, emit HTML."""
     args = parse_args(argv)
     now_utc = datetime.now(timezone.utc)
+    now_iso = now_utc.isoformat()
 
     reported_payload = load_reported()
     raw_reported: dict[str, Any] = reported_payload.get("reported", {})
+    raw_seen_urls: dict[str, Any] = reported_payload.get("seen_urls", {})
+
     reported_map = prune_expired_reports(raw_reported, now_utc, ttl_days=RETENTION_DAYS)
-    pruned_changed = len(reported_map) != len(raw_reported)
+    seen_urls = prune_expired_reports(raw_seen_urls, now_utc, ttl_days=RETENTION_DAYS)
+    pruned_changed = (len(reported_map) != len(raw_reported)) or (
+        len(seen_urls) != len(raw_seen_urls)
+    )
     reported_payload["reported"] = reported_map
+    reported_payload["seen_urls"] = seen_urls
 
     active_story_keys = sorted(
         {
@@ -436,11 +643,24 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
 
-    candidates = (
-        fixture_ai_news_items()
-        if args.dry_run_fixture
-        else request_gemini_ai_news(args.lookback_days, active_story_keys)
-    )
+    if args.dry_run_fixture:
+        candidates_to_record: list[dict[str, str]] = []
+        candidates = fixture_ai_news_items()
+    else:
+        rss_candidates = collect_ai_news_candidates(
+            args.lookback_days,
+            reported_map,
+            seen_urls,
+        )
+        if not rss_candidates:
+            print("No new frontier AI news candidates detected; skipping Gemini API call.")
+            return 0
+        candidates_to_record = rss_candidates
+        candidates = request_gemini_ai_news(
+            args.lookback_days,
+            active_story_keys,
+            rss_candidates,
+        )
 
     index_payload = load_news_index()
     index_items: list[dict[str, Any]] = index_payload.setdefault("items", [])
@@ -488,8 +708,9 @@ def main(argv: list[str] | None = None) -> int:
             "lab": item.lab,
             "title": display_title,
             "published_date": item.published_date,
+            "source_url": item.source_url,
             "url": rel_url,
-            "recorded_at": now_utc.isoformat(),
+            "recorded_at": now_iso,
         }
         active_story_keys.append(item.story_key)
         index_items.insert(
@@ -512,16 +733,19 @@ def main(argv: list[str] | None = None) -> int:
         created_count += 1
         print(f"[CREATED] {rel_url}")
 
-    if pruned_changed or created_count > 0:
+    if created_count > 0:
+        for cand in candidates_to_record:
+            seen_urls[cand["url"]] = now_iso
         REPORTED_PATH.write_text(
             json.dumps(reported_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-    if created_count > 0:
         INDEX_DATA_PATH.write_text(
             json.dumps(index_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
+    elif pruned_changed:
+        print("Pruned expired entries; no new frontier AI news posts created.")
     else:
         print("No new frontier AI news posts created.")
     return 0

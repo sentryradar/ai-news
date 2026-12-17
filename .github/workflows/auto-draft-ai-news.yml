@@ -2,7 +2,7 @@ name: Auto Draft Frontier AI News
 
 on:
   schedule:
-    - cron: "0 0,12 * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       lookback_days:
@@ -18,11 +18,11 @@ permissions:
 jobs:
   draft-ai-news:
     runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
-      - name: Checkout main branch
+      - name: Checkout base branch
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
       - name: Set up Python 3.12
@@ -35,22 +35,27 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Generate AI news drafts and rebuild index/sitemap
+      - name: Check frontier AI RSS feeds and generate drafts
         env:
+          PYTHONUNBUFFERED: "1"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
+          GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_FINAL_FALLBACK_MODEL: ${{ vars.GEMINI_FINAL_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
         run: |
           LOOKBACK="${{ github.event.inputs.lookback_days || '2' }}"
           python scripts/generate_ai_news_draft.py --lookback-days "$LOOKBACK"
-          python scripts/build_index.py
 
-      - name: Create Pull Request for generated AI news drafts
+      - name: Rebuild index and create Pull Request only when drafts were created
         env:
           GH_TOKEN: ${{ secrets.GH_PAT || github.token }}
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "변경된 파일이 없어 PR을 생성하지 않습니다."
+          if [ -z "$(git status --porcelain posts/)" ]; then
+            echo "신규 프론티어 AI 뉴스 초안이 없어 PR을 생성하지 않고 종료합니다."
             exit 0
           fi
+
+          python scripts/build_index.py
 
           BRANCH_NAME="auto-ai-news/$(date -u +%Y%m%d-%H%M%S)-${GITHUB_RUN_ID}"
           git config user.name "sentryradar-bot"
@@ -64,4 +69,4 @@ jobs:
             --base main \
             --head "$BRANCH_NAME" \
             --title "[Auto-Draft] 프론티어 AI 뉴스 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
-            --body "GitHub Actions가 프론티어 AI 랩(OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI) 소식을 수집해 1카드 1뉴스 원칙으로 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."
+            --body "GitHub Actions가 프론티어 AI 랩(OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI) RSS에서 신규 소식을 확인해 1카드 1뉴스 원칙으로 생성한 초안 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."

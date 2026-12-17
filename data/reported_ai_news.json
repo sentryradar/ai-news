@@ -1,3 +1,60 @@
 {
-  "reported": {}
+  "reported": {
+    "OPENAI-20261215-GPT6-CYBER": {
+      "story_key": "OPENAI-GPT6-CYBER-NGINX",
+      "lab": "OpenAI",
+      "title": "OpenAI, GPT-6 Cyber로 NGINX HTTP/2 취약점 평가",
+      "published_date": "2026-12-15",
+      "source_url": "https://openai.com/index/dynamic-weird-machine-programming",
+      "url": "posts/20261215-openai-20261215-gpt6-cyber.html",
+      "recorded_at": "2026-12-17T13:58:46.130789+00:00"
+    },
+    "GDM-20261216-GEMINI-LIVE-1": {
+      "story_key": "GDM-GEMINI-LIVE-DUPLEX-1",
+      "lab": "Google DeepMind",
+      "title": "Google DeepMind, Gemini Live 1 및 Gemini Live Duplex 1 공개",
+      "published_date": "2026-12-16",
+      "source_url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+      "url": "posts/20261216-gdm-20261216-gemini-live-1.html",
+      "recorded_at": "2026-12-17T13:58:46.130789+00:00"
+    },
+    "GDM-20261216-GEMINI-TITANIUM": {
+      "story_key": "GDM-GEMINI-TITANIUM-CYBER",
+      "lab": "Google DeepMind",
+      "title": "Google DeepMind, Gemini Titanium 기반 프론티어 사이버 방어 발표",
+      "published_date": "2026-12-16",
+      "source_url": "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/",
+      "url": "posts/20261216-gdm-20261216-gemini-titanium.html",
+      "recorded_at": "2026-12-17T13:58:46.130789+00:00"
+    },
+    "GDM-20261215-GEMINI-4-SCIENCE": {
+      "story_key": "GDM-GEMINI-4-RESEARCH",
+      "lab": "Google DeepMind",
+      "title": "Google DeepMind, Gemini 4의 과학 연구 가속 사례 공개",
+      "published_date": "2026-12-15",
+      "source_url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
+      "url": "posts/20261215-gdm-20261215-gemini-4-science.html",
+      "recorded_at": "2026-12-17T13:58:46.130789+00:00"
+    },
+    "META-20261216-MUSE-US": {
+      "story_key": "META-MUSE-GLASSES-US",
+      "lab": "Meta AI",
+      "title": "Meta AI, 미국 내 Meta AI 글래스에 Muse 적용",
+      "published_date": "2026-12-16",
+      "source_url": "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/",
+      "url": "posts/20261216-meta-20261216-muse-us.html",
+      "recorded_at": "2026-12-17T13:58:46.130789+00:00"
+    }
+  },
+  "seen_urls": {
+    "https://openai.com/business/customer-stories/perfectted": "2026-12-17T13:58:46.130789+00:00",
+    "https://openai.com/business/customer-stories/deutsche-telekom-iaw": "2026-12-17T13:58:46.130789+00:00",
+    "https://openai.com/index/dynamic-weird-machine-programming": "2026-12-17T13:58:46.130789+00:00",
+    "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/": "2026-12-17T13:58:46.130789+00:00",
+    "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/": "2026-12-17T13:58:46.130789+00:00",
+    "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/": "2026-12-17T13:58:46.130789+00:00",
+    "https://techcrunch.com/2026/12/16/former-ai-researchers-allege-openai-and-anthropic-bent-safety-standards-to-stay-competitive/": "2026-12-17T13:58:46.130789+00:00",
+    "https://techcrunch.com/2026/12/16/nvidia-ceo-jensen-huangs-affair-with-alleged-chinese-spy-a-timeline/": "2026-12-17T13:58:46.130789+00:00",
+    "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/": "2026-12-17T13:58:46.130789+00:00"
+  }
 }
