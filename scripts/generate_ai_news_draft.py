@@ -154,6 +154,20 @@ class AiNewsItem(BaseModel):
     followup_type: Literal["출시", "가격 변경", "규제", "해당 없음"] = "해당 없음"
     is_frontier_infra_scope: bool = True
 
+    @field_validator("item_id", mode="before")
+    @classmethod
+    def normalize_item_id(cls, value: Any) -> str:
+        """Normalize item_id to uppercase alphanumeric hyphen slug."""
+        cleaned = re.sub(r"[^A-Z0-9-]+", "-", str(value).strip().upper()).strip("-")
+        return cleaned[:64].strip("-")
+
+    @field_validator("story_key", mode="before")
+    @classmethod
+    def normalize_story_key(cls, value: Any) -> str:
+        """Normalize story_key to uppercase alphanumeric hyphen slug."""
+        cleaned = re.sub(r"[^A-Z0-9-]+", "-", str(value).strip().upper()).strip("-")
+        return cleaned[:48].strip("-")
+
     @field_validator("source_url")
     @classmethod
     def validate_source_url(cls, value: str) -> str:
