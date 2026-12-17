@@ -67,7 +67,7 @@
 
   <main>
     <section class="hero-stage hero-stage--sub" aria-label="AI 뉴스 소개 및 필터">
-      <canvas class="hero-globe-canvas" id="hero-globe" aria-hidden="true"></canvas>
+      <canvas class="hero-globe-canvas hero-aidots-canvas" id="hero-ai-dots" aria-hidden="true"></canvas>
       <div class="container">
         <div class="breadcrumb">
           <a href="https://sentryradar.github.io/">홈</a> / <span>AI 뉴스</span>
@@ -130,7 +130,7 @@
   </footer>
 
   <script src="assets/theme.js"></script>
-  <script src="assets/globe.js"></script>
+  <script src="assets/ai-dots.js"></script>
   <script>
     /* AUTO-DATA-START */
     const AI_NEWS = [];
@@ -221,6 +221,9 @@
         });
         btn.classList.add("is-active");
         activeLab = btn.getAttribute("data-lab");
+        if (window.SentryRadarAiDots) {
+          window.SentryRadarAiDots.focusLab(activeLab);
+        }
         renderNews();
       });
     });
