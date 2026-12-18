@@ -42,7 +42,7 @@ AllowedLab = Literal[
     "Google DeepMind",
     "Nvidia",
     "DeepSeek",
-    "Kimi",
+    "Moonshot AI",
     "Meta AI",
     "Perplexity",
     "SpaceXSI",
@@ -524,7 +524,7 @@ def build_prompt(
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
         "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
         "- 대상 조직: OpenAI, Anthropic, Google DeepMind, Nvidia(AI 모델·소프트웨어·AI 플랫폼만), "
-        "DeepSeek, Kimi, Meta AI, Perplexity, xAI, Microsoft AI, Apple, Amazon, Mistral AI, Alibaba\n"
+        "DeepSeek, Moonshot AI, Meta AI, Perplexity, xAI, Microsoft AI, Apple, Amazon, Mistral AI, Alibaba\n"
         "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, AI 검색·개발도구, AI 규제, AI 윤리(저작권·편향성·딥페이크·거버넌스)\n\n"
         "엄격한 제외 범위 (하나라도 해당하면 절대 포함하지 말 것):\n"
         "- Nvidia 반도체·GPU 칩·HBM·파운드리 등 하드웨어 칩 뉴스 (Nvidia는 오직 AI 모델·소프트웨어·AI 플랫폼 소식만 수록)\n"

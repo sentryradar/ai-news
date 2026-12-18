@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="assets/style.css?v=20261219b" />
+  <link rel="stylesheet" href="assets/style.css?v=20261219c" />
   <script>
     (function(){
       try {
@@ -77,7 +77,7 @@
           <button class="pill" type="button" data-lab="Google DeepMind">Google DeepMind</button>
           <button class="pill" type="button" data-lab="Nvidia">Nvidia</button>
           <button class="pill" type="button" data-lab="DeepSeek">DeepSeek</button>
-          <button class="pill" type="button" data-lab="Kimi">Kimi</button>
+          <button class="pill" type="button" data-lab="Moonshot AI">Moonshot AI</button>
           <button class="pill" type="button" data-lab="Meta AI">Meta AI</button>
           <button class="pill" type="button" data-lab="Perplexity">Perplexity</button>
           <button class="pill" type="button" data-lab="SpaceXSI">SpaceXSI</button>
@@ -130,7 +130,7 @@
   </footer>
 
   <script src="assets/theme.js?v=20261219a"></script>
-  <script src="assets/ai-dots.js?v=20261219b"></script>
+  <script src="assets/ai-dots.js?v=20261219c"></script>
   <script>
     const LAB_BADGE_CLASS = {
       "OpenAI": "badge--lab-openai",
@@ -138,7 +138,8 @@
       "Google DeepMind": "badge--lab-deepmind",
       "Nvidia": "badge--lab-nvidia",
       "DeepSeek": "badge--lab-deepseek",
-      "Kimi": "badge--lab-kimi",
+      "Moonshot AI": "badge--lab-moonshot",
+      "Kimi": "badge--lab-moonshot",
       "Meta AI": "badge--lab-meta",
       "Perplexity": "badge--lab-perplexity",
       "SpaceXSI": "badge--lab-spacexsi",
@@ -220,7 +221,8 @@
 
       const query = searchEl.value.trim().toLowerCase();
       const filtered = allNews.filter(function (item) {
-        const matchLab = activeLab === "전체" || item.lab === activeLab;
+        const itemLab = item.lab === "Kimi" ? "Moonshot AI" : item.lab;
+        const matchLab = activeLab === "전체" || itemLab === activeLab;
         const haystack = [
           item.title,
           item.lab,
@@ -248,7 +250,8 @@
         const followupBadge = item.is_followup
           ? '<span class="badge badge--followup">[후속]</span>'
           : "";
-        const labClass = LAB_BADGE_CLASS[item.lab] || "badge--ai";
+        const itemLab = item.lab === "Kimi" ? "Moonshot AI" : item.lab;
+        const labClass = LAB_BADGE_CLASS[itemLab] || "badge--ai";
         const sourceType = item.source_type === "뉴스" ? "뉴스" : "공식";
         const sourceTypeCls = sourceType === "뉴스" ? "badge--news" : "badge--official";
         const topicBadge = item.topic
@@ -272,7 +275,7 @@
           '<article class="entry-card">' +
             '<div class="entry-top">' +
               followupBadge +
-              '<span class="badge ' + labClass + '">' + escapeHtml(item.lab) + "</span>" +
+              '<span class="badge ' + labClass + '">' + escapeHtml(itemLab) + "</span>" +
               '<span class="badge ' + sourceTypeCls + '">' + sourceType + "</span>" +
               topicBadge +
               '<span class="entry-date">' + escapeHtml(item.date || "") + "</span>" +
