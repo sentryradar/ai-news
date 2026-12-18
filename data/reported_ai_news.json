@@ -180,6 +180,30 @@
       "published_date": "2026-12-01",
       "source_url": "https://blogs.nvidia.com/blog/genesis-mission-fusion-research/",
       "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "ANTHROPIC-20261217-VOICE-DICTATION": {
+      "story_key": "ANTHROPIC-CLAUDE-VOICE-2026",
+      "lab": "Anthropic",
+      "title": "Anthropic, Claude 음성 작업 실행 및 데스크톱 받아쓰기 기능 출시",
+      "published_date": "2026-12-17",
+      "source_url": "https://techcrunch.com/2026/12/17/anthropic-upgrades-claude-voice-mode-with-dictation-and-task-execution/",
+      "recorded_at": "2026-12-18T06:58:00+00:00"
+    },
+    "DEEPSEEK-20261214-V41-FLASH": {
+      "story_key": "DEEPSEEK-V41-FLASH-2026",
+      "lab": "DeepSeek",
+      "title": "DeepSeek, 컴퓨터 제어·병렬 도구 호출 탑재한 V4.1-Flash-1214 공개",
+      "published_date": "2026-12-14",
+      "source_url": "https://api-docs.deepseek.com/news/news261214",
+      "recorded_at": "2026-12-18T06:58:00+00:00"
+    },
+    "KIMI-20261215-COPILOT-K31-PRO": {
+      "story_key": "KIMI-K31-PRO-COPILOT",
+      "lab": "Kimi",
+      "title": "Moonshot AI, GitHub Copilot에 Kimi K3.1 Pro 정식 탑재",
+      "published_date": "2026-12-15",
+      "source_url": "https://github.blog/changelog/2026-12-15-kimi-k3-1-pro-is-now-generally-available-in-github-copilot/",
+      "recorded_at": "2026-12-18T06:58:00+00:00"
     }
   },
   "seen_urls": {
@@ -204,6 +228,9 @@
     "https://openai.com/index/openai-aws-reinvent-2026": "2026-12-18T05:28:34.589003+00:00",
     "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/": "2026-12-18T05:28:34.589003+00:00",
     "https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/": "2026-12-18T05:28:34.589003+00:00",
-    "https://blogs.nvidia.com/blog/genesis-mission-fusion-research/": "2026-12-18T05:28:34.589003+00:00"
+    "https://blogs.nvidia.com/blog/genesis-mission-fusion-research/": "2026-12-18T05:28:34.589003+00:00",
+    "https://techcrunch.com/2026/12/17/anthropic-upgrades-claude-voice-mode-with-dictation-and-task-execution/": "2026-12-18T06:58:00+00:00",
+    "https://api-docs.deepseek.com/news/news261214": "2026-12-18T06:58:00+00:00",
+    "https://github.blog/changelog/2026-12-15-kimi-k3-1-pro-is-now-generally-available-in-github-copilot/": "2026-12-18T06:58:00+00:00"
   }
 }

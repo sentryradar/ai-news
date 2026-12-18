@@ -24,13 +24,11 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 ROOT_DIR = Path(__file__).resolve().parent.parent
 REPORTED_PATH = ROOT_DIR / "data" / "reported_ai_news.json"
 INDEX_DATA_PATH = ROOT_DIR / "data" / "news_index.json"
+TOPIC_TAGS_PATH = ROOT_DIR / "data" / "topic_tags.json"
 
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
-DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
-DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 RETENTION_DAYS = 14
 MAX_RUN_SECONDS = 780
-SKIPPED_MODELS: set[str] = set()
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 HTTP_HEADERS = {
@@ -46,11 +44,19 @@ AllowedLab = Literal[
     "DeepSeek",
     "Kimi",
     "Meta AI",
+    "Perplexity",
+    "SpaceXSI",
+    "Microsoft AI",
+    "Apple",
+    "Amazon",
+    "Mistral AI",
+    "Alibaba",
 ]
 
 ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "openai.com",
     "anthropic.com",
+    "claude.com",
     "deepmind.google",
     "blog.google",
     "ai.google.dev",
@@ -65,6 +71,21 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "kimi.com",
     "ai.meta.com",
     "about.fb.com",
+    "engineering.fb.com",
+    "perplexity.ai",
+    "x.ai",
+    "microsoft.com",
+    "blogs.microsoft.com",
+    "apple.com",
+    "machinelearning.apple.com",
+    "aboutamazon.com",
+    "aws.amazon.com",
+    "mistral.ai",
+    "qwenlm.github.io",
+    "alibabacloud.com",
+    "github.blog",
+    "aisi.gov.uk",
+    "theguardian.com",
     "techcrunch.com",
     "theverge.com",
     "reuters.com",
@@ -74,7 +95,31 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "arstechnica.com",
     "wired.com",
     "technologyreview.com",
-    "engineering.fb.com",
+    "yna.co.kr",
+    "nhk.or.jp",
+    "lemonde.fr",
+    "36kr.com",
+    "jiqizhixin.com",
+    "qbitai.com",
+)
+
+NVIDIA_CHIP_EXCLUSION_KEYWORDS: tuple[str, ...] = (
+    "blackwell",
+    "rubin",
+    "h200",
+    "b200",
+    "gb200",
+    "h100",
+    "wafer",
+    "tsmc",
+    "foundry",
+    "hbm",
+    "semiconductor",
+    "반도체",
+    "웨이퍼",
+    "파운드리",
+    "칩셋",
+    "하드웨어 칩",
 )
 
 FRONTIER_LAB_KEYWORDS: tuple[str, ...] = (
@@ -97,12 +142,34 @@ FRONTIER_LAB_KEYWORDS: tuple[str, ...] = (
     "moonshot",
     "meta ai",
     "llama",
+    "perplexity",
+    "spacexsi",
+    "xai",
+    "grok",
+    "grok 3",
+    "grok 4",
+    "microsoft ai",
+    "copilot",
+    "apple intelligence",
+    "bedrock",
+    "mistral",
+    "qwen",
+    "alibaba",
     "foundation model",
     "reasoning model",
     "datacenter",
     "data center",
-    "ai chip",
-    "gpu",
+    "ai ethics",
+    "ai 윤리",
+    "저작권",
+    "편향성",
+    "딥페이크",
+    "人工智能",
+    "大模型",
+    "生成式ai",
+    "人工知能",
+    "生成ai",
+    "intelligence artificielle",
 )
 
 EXCLUDED_DOMAIN_KEYWORDS: tuple[str, ...] = (
@@ -149,16 +216,61 @@ BANNED_SLOP_PHRASES: tuple[str, ...] = (
 )
 
 
+def load_topic_tags() -> list[str]:
+    """Load managed single-label topic dictionary."""
+    if not TOPIC_TAGS_PATH.exists():
+        return ["모델 출시", "추론", "에이전트", "멀티모달", "AI 규제", "안전성", "인프라", "검색", "개발 도구", "기업 도입", "오픈소스", "투자·파트너십"]
+    try:
+        data = json.loads(TOPIC_TAGS_PATH.read_text(encoding="utf-8"))
+        tags = data.get("tags", [])
+        return [str(t).strip() for t in tags if str(t).strip()]
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def normalize_single_topic(raw_topic: str, known_tags: list[str]) -> str:
+    """Normalize slash-combined or verbose topics into a clean single tag."""
+    cleaned = str(raw_topic or "").strip()
+    if "/" in cleaned:
+        cleaned = cleaned.split("/", 1)[0].strip()
+    lowered = cleaned.lower()
+    mapping = (
+        (("윤리", "저작권", "편향", "딥페이크", "ethics", "copyright", "bias"), "AI 윤리"),
+        (("규제", "정책", "법안", "안전"), "AI 규제" if "규제" in lowered or "법" in lowered else "안전성"),
+        (("에이전트", "어시스턴트", "agent"), "에이전트"),
+        (("추론", "reasoning"), "추론"),
+        (("멀티모달", "음성", "비디오", "이미지", "voice"), "멀티모달"),
+        (("검색", "search"), "검색"),
+        (("코딩", "개발", "api", "copilot", "sdk"), "개발 도구"),
+        (("인프라", "데이터센터", "클라우드", "gpu", "hbm"), "인프라"),
+        (("오픈소스", "오픈웨이트", "open"), "오픈소스"),
+        (("투자", "파트너십", "리셀러", "계약"), "투자·파트너십"),
+        (("기업", "엔터프라이즈"), "기업 도입"),
+        (("모델", "출시", "파운데이션"), "모델 출시"),
+    )
+    if cleaned in known_tags:
+        return cleaned
+    for keywords, target in mapping:
+        if any(k in lowered for k in keywords):
+            return target
+    if cleaned and len(cleaned) <= 24:
+        if cleaned not in known_tags:
+            known_tags.append(cleaned)
+        return cleaned
+    return "모델 출시"
+
+
 class AiNewsItem(BaseModel):
     """Validated compressed card-first frontier AI lab item emitted by Gemini."""
 
     item_id: str = Field(..., pattern=r"^[A-Z0-9-]{6,64}$")
     story_key: str = Field(..., pattern=r"^[A-Z0-9-]{4,48}$")
     lab: AllowedLab
+    source_type: Literal["공식", "뉴스"] = "공식"
     topic: str = Field(..., min_length=2, max_length=32)
     title: str = Field(..., min_length=8, max_length=140)
     published_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
-    summary: str = Field(..., min_length=25, max_length=420)
+    summary: str = Field(..., min_length=120, max_length=520)
     takeaway: str = Field(..., min_length=12, max_length=220)
     source_name: str = Field(..., min_length=2, max_length=60)
     source_url: str = Field(..., min_length=12, max_length=400)
@@ -214,19 +326,9 @@ def strip_schema_constraints(node: Any) -> Any:
 
 
 def resolve_model_chain() -> list[str]:
-    """Read deduplicated 3-tier Gemini model fallback chain from env vars."""
-    raw_models = [
-        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
-        os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
-        or DEFAULT_FALLBACK_MODEL,
-        os.getenv("GEMINI_FINAL_FALLBACK_MODEL", DEFAULT_FINAL_FALLBACK_MODEL).strip()
-        or DEFAULT_FINAL_FALLBACK_MODEL,
-    ]
-    chain: list[str] = []
-    for model_name in raw_models:
-        if model_name not in chain:
-            chain.append(model_name)
-    return chain
+    """Use only the primary Hydrogen model without downgrading quality."""
+    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    return [model_name]
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
@@ -308,12 +410,24 @@ def collect_ai_news_candidates(
         ("Nvidia Blog", "https://blogs.nvidia.com/feed/"),
         ("Nvidia Newsroom", "https://nvidianews.nvidia.com/releases.xml"),
         ("Meta Newsroom", "https://about.fb.com/news/feed/"),
+        ("Microsoft AI Blog", "https://blogs.microsoft.com/ai/feed/"),
+        ("Apple ML Research", "https://machinelearning.apple.com/rss.xml"),
+        ("AWS AI Blog", "https://aws.amazon.com/blogs/machine-learning/feed/"),
+        ("GitHub Blog", "https://github.blog/feed/"),
         ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"),
+        ("Google News Grok/SpaceXSI", "https://news.google.com/rss/search?q=Grok+AI+OR+SpaceXSI+when:7d&hl=en-US&gl=US&ceid=US:en"),
         ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"),
         ("Wired AI", "https://www.wired.com/feed/tag/ai/latest/rss"),
         ("MIT Technology Review", "https://www.technologyreview.com/feed/"),
         ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/technology-lab"),
         ("CNBC Tech", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"),
+        ("연합뉴스 IT/과학", "https://www.yna.co.kr/rss/science.xml"),
+        ("NHK 과학·IT", "https://www3.nhk.or.jp/rss/news/cat3.xml"),
+        ("Le Monde Tech", "https://www.lemonde.fr/technologies/rss_full.xml"),
+        (
+            "Google News China AI (zh-CN)",
+            "https://news.google.com/rss/search?q=(DeepSeek+OR+Kimi+OR+%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE+OR+Qwen+OR+Moonshot)+(site:jiqizhixin.com+OR+site:qbitai.com+OR+site:36kr.com+OR+site:reuters.com)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        ),
     ]
     reported_source_urls = {
         str(entry.get("source_url", "")).strip()
@@ -384,18 +498,19 @@ def build_prompt(
     return (
         f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
         "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
-        "- 대상 조직: OpenAI, Anthropic, Google DeepMind(범용 LLM/LMM), Nvidia(컴퓨트 GPU·네트워킹·데이터센터 인프라), "
-        "DeepSeek, Kimi, Meta AI\n"
-        "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, GPU/HBM/네트워킹/데이터센터 인프라, 프론티어 AI 규제\n\n"
+        "- 대상 조직: OpenAI, Anthropic, Google DeepMind, Nvidia(AI 모델·소프트웨어·AI 플랫폼만), "
+        "DeepSeek, Kimi, Meta AI, Perplexity, xAI, Microsoft AI, Apple, Amazon, Mistral AI, Alibaba\n"
+        "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, AI 검색·개발도구, AI 규제, AI 윤리(저작권·편향성·딥페이크·거버넌스)\n\n"
         "엄격한 제외 범위 (하나라도 해당하면 절대 포함하지 말 것):\n"
+        "- Nvidia 반도체·GPU 칩·HBM·파운드리 등 하드웨어 칩 뉴스 (Nvidia는 오직 AI 모델·소프트웨어·AI 플랫폼 소식만 수록)\n"
         "- 피지컬 AI / 로보틱스 / 휴머노이드 / 자율주행 하드웨어\n"
         "- 임상·병원 헬스케어 AI / 의료 진단 / 환자 치료\n"
         "- 웨트랩(바이오·신약·유전체·단백질 연구)\n\n"
         "출처 및 카드 압축 작성 원칙 (Google Search 그라운딩 미사용):\n"
         "1. 아래 사전 수집된 후보 목록의 URL과 사실만 바탕으로 작성하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
-        "2. 전수 아카이브 및 공신력 원칙: 이 8건 이하의 소배치에 포함된 공식 연구소 블로그 또는 최상위 신뢰 테크·경제 언론사(TechCrunch, The Verge, Wired, MIT Technology Review, Reuters, Bloomberg, CNBC, Ars Technica)의 검증된 AI 산업·모델·인프라 뉴스는 임의로 생략하거나 골라내지 말고 모두 빠짐없이 카드로 작성하십시오. 단, 개인 사생활·열애설·미확인 루머(찌라시)는 반드시 제외하십시오.\n"
-        "3. 1카드 = 1뉴스 원칙: 서로 다른 기업이나 별개 보고서를 하나로 합치지 마십시오.\n"
-        "4. 카드 압축: 별도 상세 페이지 없이 카드 한 장으로 읽히도록 summary는 핵심 수치·기능을 포함한 2~3문장(~합니다/~입니다 체)으로 압축하고, takeaway에 1줄 테크 시사점을 작성하십시오.\n"
+        "2. 공신력 검증 및 source_type: 각 연구소 공식 블로그·뉴스룸 발표면 source_type='공식', 최상위 신뢰 테크·경제 언론사(TechCrunch, The Verge, Wired, MIT Technology Review, Reuters, Bloomberg, CNBC, Ars Technica) 기사면 source_type='뉴스'로 표기하십시오. 개인 사생활·열애설·미확인 루머(찌라시)는 절대 제외하십시오.\n"
+        "3. 태그 규칙: topic에는 '/'로 여러 주제를 묶지 말고 반드시 단일 태그(예: '모델 출시', '추론', '에이전트', '멀티모달', 'AI 규제', 'AI 윤리', '안전성', '인프라', '검색', '개발 도구', '기업 도입', '오픈소스', '투자·파트너십') 1개만 작성하십시오.\n"
+        "4. 요약 길이(2~5줄): summary는 PC 기준 최소 2줄~최대 5줄(120~520자, ~합니다/~입니다 체)로 배경·핵심 수치·기능을 충실히 요약하고, takeaway에 1줄 테크 시사점을 작성하십시오.\n"
         f"5. 최근 14일 내 이미 다룬 story_key 목록: [{active_keys_text}]. "
         "단순 재보도는 제외하고, 출시·가격 변경·규제 등 실질적 신규 사실이 있을 때만 "
         "is_material_followup=true, followup_type=('출시'|'가격 변경'|'규제')로 작성하십시오.\n"
@@ -471,67 +586,52 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with configurable timeouts, circuit breaker, and 3-tier fallback."""
-    model_chain = resolve_model_chain()
-    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "35") or "35")
-    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "45") or "45")
+    """Call Gemini Hydrogen with configurable timeouts and up to 5 progressive-backoff retries."""
+    model_name = resolve_model_chain()[0]
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "30") or "30")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "55") or "55")
+    backoff_schedule = (15.0, 30.0, 45.0, 60.0)
+    max_attempts = 5
     last_error: Exception | None = None
 
-    for tier_idx, model_name in enumerate(model_chain):
-        if model_name in SKIPPED_MODELS and tier_idx + 1 < len(model_chain):
-            continue
-        max_attempts = 2
-        for attempt in range(1, max_attempts + 1):
-            print(
-                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
-                flush=True,
-            )
-            try:
-                with _wall_clock_timeout(wall_timeout):
-                    interaction = client.interactions.create(
-                        model=model_name,
-                        system_instruction=system_instruction,
-                        input=prompt,
-                        generation_config={
-                            "thinking_level": "low",
-                            "max_output_tokens": 8192,
-                        },
-                        response_format={
-                            "type": "text",
-                            "mime_type": "application/json",
-                            "schema": schema,
-                        },
-                        store=False,
-                        timeout=http_timeout,
-                    )
-                return extract_json_text(interaction)
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
-                if not is_retryable_api_error(exc):
-                    raise
-                if is_rate_limit_error(exc) and attempt < max_attempts:
-                    wait_sec = 3.0 + random.uniform(0.0, 0.5)
-                    print(
-                        f"[Retry] {model_name} hit 429/quota; waiting {wait_sec:.2f}s",
-                        flush=True,
-                    )
-                    time.sleep(wait_sec)
-                    continue
-                if tier_idx + 1 < len(model_chain):
-                    if not is_rate_limit_error(exc):
-                        SKIPPED_MODELS.add(model_name)
-                        print(
-                            f"[CircuitBreaker] Skipping {model_name} for remaining chunks in this run",
-                            flush=True,
-                        )
-                    next_model = model_chain[tier_idx + 1]
-                    print(
-                        f"[Fallback] {model_name} failed "
-                        f"({type(exc).__name__}: {str(exc)[:160]}); "
-                        f"switching immediately to {next_model}",
-                        flush=True,
-                    )
-                break
+    for attempt in range(1, max_attempts + 1):
+        print(
+            f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+            flush=True,
+        )
+        try:
+            with _wall_clock_timeout(wall_timeout):
+                interaction = client.interactions.create(
+                    model=model_name,
+                    system_instruction=system_instruction,
+                    input=prompt,
+                    generation_config={
+                        "thinking_level": "low",
+                        "max_output_tokens": 8192,
+                    },
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                    store=False,
+                    timeout=http_timeout,
+                )
+            return extract_json_text(interaction)
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            if not is_retryable_api_error(exc):
+                raise
+            if attempt < max_attempts:
+                base_wait = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
+                wait_sec = base_wait + random.uniform(0.0, 3.0)
+                print(
+                    f"[Retry] {model_name} hit transient error "
+                    f"({type(exc).__name__}: {str(exc)[:140]}); waiting {wait_sec:.1f}s",
+                    flush=True,
+                )
+                time.sleep(wait_sec)
+                continue
 
     if last_error is not None:
         raise last_error
@@ -577,6 +677,8 @@ def is_clean_ai_news_item(item: AiNewsItem) -> bool:
     combined = " ".join([item.title, item.topic, item.summary, item.takeaway])
     lowered = combined.lower()
     if any(banned in lowered for banned in EXCLUDED_DOMAIN_KEYWORDS):
+        return False
+    if item.lab == "Nvidia" and any(chip in lowered for chip in NVIDIA_CHIP_EXCLUSION_KEYWORDS):
         return False
     if any(slop in combined for slop in BANNED_SLOP_PHRASES):
         return False
@@ -632,12 +734,22 @@ def request_gemini_ai_news(
             f"[Batch] AI news chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
             flush=True,
         )
-        raw_json = call_gemini_with_retry_and_fallback(
-            client=client,
-            system_instruction=system_instruction,
-            prompt=build_prompt(lookback_days, active_story_keys, chunk),
-            schema=schema,
-        )
+        try:
+            raw_json = call_gemini_with_retry_and_fallback(
+                client=client,
+                system_instruction=system_instruction,
+                prompt=build_prompt(lookback_days, active_story_keys, chunk),
+                schema=schema,
+            )
+        except Exception as exc:  # noqa: BLE001
+            if is_retryable_api_error(exc):
+                print(
+                    f"[PartialSave] AI news chunk {chunk_idx + 1}/{total_chunks} "
+                    f"exhausted 5 retries ({type(exc).__name__}); skipping chunk and keeping prior results.",
+                    flush=True,
+                )
+                continue
+            raise
         if not raw_json:
             continue
         payload = json.loads(raw_json)
@@ -744,6 +856,8 @@ def main(argv: list[str] | None = None) -> int:
     existing_ids = {str(entry.get("id", "")) for entry in index_items}
     existing_source_urls = {str(entry.get("source_url", "")) for entry in index_items}
 
+    known_tags = load_topic_tags()
+    tags_before = list(known_tags)
     created_count = 0
     for item in candidates:
         if item.item_id in reported_map or item.item_id in existing_ids:
@@ -772,6 +886,8 @@ def main(argv: list[str] | None = None) -> int:
         if is_followup and not display_title.startswith("[후속]"):
             display_title = f"[후속] {display_title}"
 
+        clean_topic = normalize_single_topic(item.topic, known_tags)
+
         reported_map[item.item_id] = {
             "story_key": item.story_key,
             "lab": item.lab,
@@ -788,7 +904,8 @@ def main(argv: list[str] | None = None) -> int:
                 "title": display_title,
                 "date": item.published_date,
                 "lab": item.lab,
-                "topic": item.topic,
+                "source_type": item.source_type,
+                "topic": clean_topic,
                 "summary": item.summary,
                 "takeaway": item.takeaway,
                 "source_name": item.source_name,
@@ -801,6 +918,12 @@ def main(argv: list[str] | None = None) -> int:
         seen_urls[item.source_url] = now_iso
         created_count += 1
         print(f"[CREATED] {item.item_id} ({item.lab})")
+
+    if known_tags != tags_before:
+        TOPIC_TAGS_PATH.write_text(
+            json.dumps({"tags": known_tags}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     if created_count > 0:
         REPORTED_PATH.write_text(

@@ -3,14 +3,14 @@
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
 
-  const SAMPLE_W = 360;
-  const SAMPLE_H = 240;
+  const SAMPLE_W = 400;
+  const SAMPLE_H = 260;
   const offCanvas = document.createElement("canvas");
   offCanvas.width = SAMPLE_W;
   offCanvas.height = SAMPLE_H;
   const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
 
-  const POOL_SIZE = 760;
+  const POOL_SIZE = 2100;
   const PALETTES = {
     "전체": {
       dark: [[96, 165, 250], [56, 189, 248]],
@@ -43,6 +43,34 @@
     "Meta AI": {
       dark: [[59, 130, 246], [34, 211, 238]],
       light: [[29, 78, 216], [2, 132, 199]]
+    },
+    "Perplexity": {
+      dark: [[45, 212, 191], [56, 189, 248]],
+      light: [[15, 118, 110], [14, 116, 144]]
+    },
+    "SpaceXSI": {
+      dark: [[244, 244, 245], [161, 161, 170]],
+      light: [[24, 24, 27], [82, 82, 91]]
+    },
+    "Microsoft AI": {
+      dark: [[56, 189, 248], [96, 165, 250]],
+      light: [[2, 132, 199], [37, 99, 235]]
+    },
+    "Apple": {
+      dark: [[226, 232, 240], [148, 163, 184]],
+      light: [[51, 65, 85], [100, 116, 139]]
+    },
+    "Amazon": {
+      dark: [[251, 191, 36], [245, 158, 11]],
+      light: [[180, 83, 9], [217, 119, 6]]
+    },
+    "Mistral AI": {
+      dark: [[248, 113, 113], [251, 146, 60]],
+      light: [[220, 38, 38], [234, 88, 12]]
+    },
+    "Alibaba": {
+      dark: [[251, 146, 60], [253, 186, 116]],
+      light: [[194, 65, 12], [234, 88, 12]]
     }
   };
 
@@ -244,6 +272,117 @@
       return;
     }
 
+    if (labName === "Perplexity") {
+      // Official 8-ray geometric prism mark
+      offCtx.lineWidth = 10;
+      offCtx.strokeRect(cx - 56, cy - 56, 112, 112);
+      offCtx.beginPath();
+      offCtx.moveTo(cx, cy - 78);
+      offCtx.lineTo(cx, cy + 78);
+      offCtx.moveTo(cx - 78, cy);
+      offCtx.lineTo(cx + 78, cy);
+      offCtx.moveTo(cx - 56, cy - 56);
+      offCtx.lineTo(cx + 56, cy + 56);
+      offCtx.moveTo(cx + 56, cy - 56);
+      offCtx.lineTo(cx - 56, cy + 56);
+      offCtx.stroke();
+      return;
+    }
+
+    if (labName === "SpaceXSI" || labName === "xAI") {
+      // SpaceX swooping parabolic arc X mark (Photo 1)
+      // Upper-left diagonal arm
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 120, cy - 32);
+      offCtx.lineTo(cx - 88, cy - 32);
+      offCtx.lineTo(cx - 46, cy + 4);
+      offCtx.lineTo(cx - 72, cy + 16);
+      offCtx.closePath();
+      offCtx.fill();
+
+      // Lower-right diagonal arm
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 30, cy + 28);
+      offCtx.lineTo(cx - 8, cy + 14);
+      offCtx.lineTo(cx + 42, cy + 62);
+      offCtx.lineTo(cx + 6, cy + 62);
+      offCtx.closePath();
+      offCtx.fill();
+
+      // Sweeping upward-right parabolic arc
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 122, cy + 62);
+      offCtx.lineTo(cx - 88, cy + 62);
+      offCtx.quadraticCurveTo(cx - 10, cy - 16, cx + 150, cy - 66);
+      offCtx.quadraticCurveTo(cx - 24, cy - 28, cx - 122, cy + 62);
+      offCtx.closePath();
+      offCtx.fill();
+      return;
+    }
+
+    if (labName === "Microsoft AI") {
+      const gap = 10;
+      const sz = 50;
+      offCtx.fillRect(cx - sz - gap * 0.5, cy - sz - gap * 0.5, sz, sz);
+      offCtx.fillRect(cx + gap * 0.5, cy - sz - gap * 0.5, sz, sz);
+      offCtx.fillRect(cx - sz - gap * 0.5, cy + gap * 0.5, sz, sz);
+      offCtx.fillRect(cx + gap * 0.5, cy + gap * 0.5, sz, sz);
+      return;
+    }
+
+    if (labName === "Apple") {
+      // Authentic official Apple bitten-apple SVG Path2D
+      const applePath = new Path2D(
+        "M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"
+      );
+      offCtx.save();
+      offCtx.translate(cx - 88, cy - 110);
+      offCtx.scale(0.45, 0.45);
+      offCtx.fill(applePath);
+      offCtx.restore();
+      return;
+    }
+
+    if (labName === "Amazon") {
+      offCtx.font = "900 132px 'Inter', system-ui, sans-serif";
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText("a", cx, cy - 18);
+      offCtx.lineWidth = 13;
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 66, cy + 44);
+      offCtx.quadraticCurveTo(cx, cy + 78, cx + 66, cy + 36);
+      offCtx.stroke();
+      offCtx.beginPath();
+      offCtx.moveTo(cx + 46, cy + 28);
+      offCtx.lineTo(cx + 70, cy + 35);
+      offCtx.lineTo(cx + 58, cy + 56);
+      offCtx.stroke();
+      return;
+    }
+
+    if (labName === "Mistral AI") {
+      // Official Mistral stepped M pixel mark
+      const bw = 24;
+      const bh = 22;
+      const ox = cx - 72;
+      const oy = cy - 55;
+      offCtx.fillRect(ox, oy, bw, bh * 5);
+      offCtx.fillRect(ox + bw, oy + bh, bw, bh);
+      offCtx.fillRect(ox + bw * 2, oy + bh * 2, bw, bh * 2);
+      offCtx.fillRect(ox + bw * 3, oy + bh, bw, bh);
+      offCtx.fillRect(ox + bw * 4, oy, bw, bh * 5);
+      return;
+    }
+
+    if (labName === "Alibaba") {
+      offCtx.font = "900 138px 'Inter', system-ui, sans-serif";
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText("Q", cx, cy + 4);
+      return;
+    }
+
     // Default ("전체"): Crisp geometric "AI" monogram
     offCtx.font = "900 162px 'Inter', 'Noto Sans KR', system-ui, sans-serif";
     offCtx.textAlign = "center";
@@ -255,7 +394,7 @@
     renderShapeToOffscreen(labName);
     const img = offCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
     const raw = [];
-    const step = 3;
+    const step = 2;
     for (let y = 2; y < SAMPLE_H - 2; y += step) {
       for (let x = 2; x < SAMPLE_W - 2; x += step) {
         const alpha = img[(y * SAMPLE_W + x) * 4 + 3];
@@ -305,7 +444,7 @@
       tg: 165,
       tb: 250,
       seed: i * 0.31,
-      size: 1.08 + (i % 3) * 0.16
+      size: 1.05 + (i % 3) * 0.14
     });
   }
 
@@ -356,11 +495,27 @@
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    // Unified right-side anchor & boundary-clamped radial glow so it never clips
-    const spanX = Math.min(116, width * 0.30);
-    const spanY = spanX * (SAMPLE_H / SAMPLE_W);
-    const cx = Math.min(width - spanX - 22, Math.max(spanX + 18, width - 168));
-    const cy = Math.max(spanY + 14, Math.min(height - spanY - 14, height * 0.50));
+    const stageRect = canvas.getBoundingClientRect();
+    const textEl = document.querySelector(".hero-text-col--briefing");
+    const textRect = textEl ? textEl.getBoundingClientRect() : null;
+    const isStacked = width < 960;
+    let spanX, spanY, cx, cy;
+    if (isStacked) {
+      const gap = 18;
+      const textBottom = textRect ? (textRect.bottom - stageRect.top) + gap : height * 0.42;
+      const availH = Math.max(140, height - textBottom - gap);
+      spanX = Math.min(width * 0.36, availH * 0.66, 134);
+      spanY = spanX * (SAMPLE_H / SAMPLE_W);
+      cx = width * 0.50;
+      cy = textBottom + availH * 0.50;
+    } else {
+      const textRight = textRect ? (textRect.right - stageRect.left) + 28 : width * 0.58;
+      const availW = Math.max(220, width - textRight - 16);
+      spanX = Math.min(availW * 0.46, height * 0.62, 178);
+      spanY = spanX * (SAMPLE_H / SAMPLE_W);
+      cx = Math.max(textRight + spanX, width * 0.76);
+      cy = Math.max(spanY + 20, height * 0.53);
+    }
 
     const pair = PALETTES[currentLab][isDark ? "dark" : "light"];
     const c1 = pair[0];
