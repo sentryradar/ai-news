@@ -10,12 +10,11 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 뉴스 - SENTRYRADAR</title>
+  <title>AI 산업 — SENTRYRADAR</title>
   <meta name="description" content="OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI 등 프론티어 랩과 컴퓨트 인프라 소식을 1차 출처 기준으로 정리하는 아카이브입니다." />
   <link rel="canonical" href="https://sentryradar.github.io/ai-news/" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="assets/style.css" />
   <script>
@@ -40,7 +39,7 @@
           <ul class="nav-links">
             <li><a href="https://sentryradar.github.io/">홈</a></li>
             <li><a href="https://sentryradar.github.io/macro/">거시경제</a></li>
-            <li><a href="index.html" aria-current="page">AI 뉴스</a></li>
+            <li><a href="index.html" aria-current="page">AI 산업</a></li>
             <li><a href="https://sentryradar.github.io/about.html">운영 원칙</a></li>
           </ul>
         </nav>
@@ -60,16 +59,16 @@
     </div>
     <nav class="mobile-drawer" data-mobile-drawer aria-label="모바일 메뉴">
       <a href="https://sentryradar.github.io/macro/">거시경제</a>
-      <a href="index.html" aria-current="page">AI 뉴스</a>
+      <a href="index.html" aria-current="page">AI 산업</a>
       <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
     </nav>
   </header>
 
   <main>
-    <section class="hero-stage hero-stage--sub" aria-label="AI 뉴스 소개">
+    <section class="hero-stage hero-stage--sub" aria-label="AI 산업 소개">
       <canvas class="hero-globe-canvas hero-aidots-canvas" id="hero-ai-dots" aria-hidden="true"></canvas>
       <div class="container">
-        <h1>프론티어 AI 뉴스 아카이브</h1>
+        <h1>프론티어 AI 산업 아카이브</h1>
         <p class="lead">
           OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI 등 프론티어 랩의 모델·추론·에이전트·컴퓨트 인프라 소식을 1차 출처 기준으로 압축 정리합니다.
         </p>
@@ -93,7 +92,10 @@
       <div class="archive-grid" id="news-list"></div>
       <nav class="pagination-bar" id="pagination-bar" aria-label="페이지 이동"></nav>
       <div class="archive-bottom-bar">
-        <input class="search-input" id="news-search" type="search" placeholder="모델명, GPU, 가격, 에이전트, 출처 검색…" aria-label="AI 뉴스 검색" />
+        <div class="search-box">
+          <svg class="search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input class="search-input" id="news-search" type="search" placeholder="모델명, GPU, 가격, 에이전트, 출처 검색…" aria-label="AI 산업 검색" />
+        </div>
       </div>
 
       <!-- Google AdSense 슬롯 (목록 하단, 승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
@@ -133,7 +135,7 @@
       "Kimi": "badge--lab-kimi",
       "Meta AI": "badge--lab-meta"
     };
-    const PAGE_SIZE = 10;
+    const PAGE_SIZE = 5;
 
     let allNews = [];
     let activeLab = "전체";
@@ -197,7 +199,7 @@
 
     function renderNews() {
       if (loadError) {
-        listEl.innerHTML = '<div class="empty-state">AI 뉴스 데이터를 불러오지 못했습니다.</div>';
+        listEl.innerHTML = '<div class="empty-state">AI 산업 데이터를 불러오지 못했습니다.</div>';
         paginationEl.innerHTML = "";
         return;
       }
@@ -218,7 +220,7 @@
 
       if (!filtered.length) {
         listEl.innerHTML =
-          '<div class="empty-state">조건에 맞는 프론티어 AI 뉴스 브리핑이 아직 없습니다.</div>';
+          '<div class="empty-state">조건에 맞는 프론티어 AI 산업 브리핑이 아직 없습니다.</div>';
         paginationEl.innerHTML = "";
         return;
       }

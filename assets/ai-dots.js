@@ -356,20 +356,23 @@
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    // Identical size and right-aligned placement on both PC and Mobile
-    const spanX = Math.min(126, width * 0.34);
+    // Unified right-side anchor & boundary-clamped radial glow so it never clips
+    const spanX = Math.min(116, width * 0.30);
     const spanY = spanX * (SAMPLE_H / SAMPLE_W);
-    const cx = Math.max(spanX + 12, width - 156);
-    const cy = Math.max(spanY + 12, Math.min(height - spanY - 12, 138));
+    const cx = Math.min(width - spanX - 22, Math.max(spanX + 18, width - 168));
+    const cy = Math.max(spanY + 14, Math.min(height - spanY - 14, height * 0.50));
 
     const pair = PALETTES[currentLab][isDark ? "dark" : "light"];
     const c1 = pair[0];
-    const glow = ctx.createRadialGradient(cx, cy, spanX * 0.1, cx, cy, spanX * 1.15);
+    const maxSafeGlow = Math.max(24, Math.min(cx, width - cx, cy, height - cy) * 0.92);
+    const glowR = Math.min(spanX * 1.05, maxSafeGlow);
+    const glow = ctx.createRadialGradient(cx, cy, glowR * 0.08, cx, cy, glowR);
     glow.addColorStop(0, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + "," + (isDark ? "0.14" : "0.09") + ")");
+    glow.addColorStop(0.55, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + "," + (isDark ? "0.045" : "0.028") + ")");
     glow.addColorStop(1, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + ",0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, spanX * 1.15, 0, Math.PI * 2);
+    ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
     ctx.fill();
 
     const baseAlpha = isDark ? 0.88 : 0.82;
