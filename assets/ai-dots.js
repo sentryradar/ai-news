@@ -43,6 +43,34 @@
     "Meta AI": {
       dark: [[59, 130, 246], [34, 211, 238]],
       light: [[29, 78, 216], [2, 132, 199]]
+    },
+    "Perplexity": {
+      dark: [[45, 212, 191], [56, 189, 248]],
+      light: [[15, 118, 110], [14, 116, 144]]
+    },
+    "xAI": {
+      dark: [[244, 244, 245], [161, 161, 170]],
+      light: [[24, 24, 27], [82, 82, 91]]
+    },
+    "Microsoft AI": {
+      dark: [[56, 189, 248], [96, 165, 250]],
+      light: [[2, 132, 199], [37, 99, 235]]
+    },
+    "Apple": {
+      dark: [[226, 232, 240], [148, 163, 184]],
+      light: [[51, 65, 85], [100, 116, 139]]
+    },
+    "Amazon": {
+      dark: [[251, 191, 36], [245, 158, 11]],
+      light: [[180, 83, 9], [217, 119, 6]]
+    },
+    "Mistral AI": {
+      dark: [[248, 113, 113], [251, 146, 60]],
+      light: [[220, 38, 38], [234, 88, 12]]
+    },
+    "Alibaba": {
+      dark: [[251, 146, 60], [253, 186, 116]],
+      light: [[194, 65, 12], [234, 88, 12]]
     }
   };
 
@@ -244,6 +272,73 @@
       return;
     }
 
+    if (labName === "Perplexity") {
+      offCtx.lineWidth = 14;
+      offCtx.strokeRect(cx - 56, cy - 56, 112, 112);
+      drawFourPointStar(offCtx, cx, cy, 42, 10);
+      return;
+    }
+
+    if (labName === "xAI") {
+      offCtx.lineWidth = 22;
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 64, cy - 64);
+      offCtx.lineTo(cx + 64, cy + 64);
+      offCtx.moveTo(cx + 64, cy - 64);
+      offCtx.lineTo(cx - 20, cy + 20);
+      offCtx.stroke();
+      return;
+    }
+
+    if (labName === "Microsoft AI") {
+      const gap = 10;
+      const sz = 46;
+      offCtx.fillRect(cx - sz - gap * 0.5, cy - sz - gap * 0.5, sz, sz);
+      offCtx.fillRect(cx + gap * 0.5, cy - sz - gap * 0.5, sz, sz);
+      offCtx.fillRect(cx - sz - gap * 0.5, cy + gap * 0.5, sz, sz);
+      offCtx.fillRect(cx + gap * 0.5, cy + gap * 0.5, sz, sz);
+      return;
+    }
+
+    if (labName === "Apple") {
+      offCtx.beginPath();
+      offCtx.arc(cx, cy + 10, 56, 0, Math.PI * 2);
+      offCtx.fill();
+      offCtx.beginPath();
+      offCtx.ellipse(cx + 10, cy - 56, 20, 10, -0.6, 0, Math.PI * 2);
+      offCtx.fill();
+      return;
+    }
+
+    if (labName === "Amazon") {
+      offCtx.font = "900 138px 'Inter', system-ui, sans-serif";
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText("A", cx, cy - 12);
+      offCtx.lineWidth = 14;
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 64, cy + 44);
+      offCtx.quadraticCurveTo(cx, cy + 74, cx + 64, cy + 38);
+      offCtx.stroke();
+      return;
+    }
+
+    if (labName === "Mistral AI") {
+      offCtx.font = "900 144px 'Inter', system-ui, sans-serif";
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText("M", cx, cy + 4);
+      return;
+    }
+
+    if (labName === "Alibaba") {
+      offCtx.font = "900 138px 'Inter', system-ui, sans-serif";
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillText("Q", cx, cy + 4);
+      return;
+    }
+
     // Default ("전체"): Crisp geometric "AI" monogram
     offCtx.font = "900 162px 'Inter', 'Noto Sans KR', system-ui, sans-serif";
     offCtx.textAlign = "center";
@@ -357,10 +452,10 @@
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
     // Unified right-side anchor & boundary-clamped radial glow so it never clips
-    const spanX = Math.min(116, width * 0.30);
+    const spanX = Math.min(138, width * 0.34);
     const spanY = spanX * (SAMPLE_H / SAMPLE_W);
-    const cx = Math.min(width - spanX - 22, Math.max(spanX + 18, width - 168));
-    const cy = Math.max(spanY + 14, Math.min(height - spanY - 14, height * 0.50));
+    const cx = Math.min(width - spanX - 20, Math.max(spanX + 18, width - 175));
+    const cy = Math.max(spanY + 12, Math.min(height - spanY - 12, height * 0.50));
 
     const pair = PALETTES[currentLab][isDark ? "dark" : "light"];
     const c1 = pair[0];
