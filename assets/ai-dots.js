@@ -10,7 +10,19 @@
   offCanvas.height = SAMPLE_H;
   const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
 
-  const POOL_SIZE = 2100;
+  const POOL_SIZE = 3400;
+
+  function seededShuffle(arr) {
+    let seed = 421337;
+    for (let i = arr.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
   const PALETTES = {
     "전체": {
       dark: [[96, 165, 250], [56, 189, 248]],
@@ -408,10 +420,10 @@
     }
     if (!raw.length) return [{ nx: 0, ny: 0 }];
 
-    const targets = [];
+    seededShuffle(raw);
+    const targets = new Array(POOL_SIZE);
     for (let i = 0; i < POOL_SIZE; i++) {
-      const idx = Math.floor((i / POOL_SIZE) * raw.length) % raw.length;
-      targets.push(raw[idx]);
+      targets[i] = raw[i % raw.length];
     }
     return targets;
   }
@@ -444,7 +456,7 @@
       tg: 165,
       tb: 250,
       seed: i * 0.31,
-      size: 1.05 + (i % 3) * 0.14
+      size: 1.35 + (i % 3) * 0.16
     });
   }
 
@@ -458,7 +470,7 @@
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const p = particles[i];
-      const tgt = targets[(i * 29) % targets.length];
+      const tgt = targets[i % targets.length];
       p.tnx = tgt.nx;
       p.tny = tgt.ny;
       const mix = Math.min(1, Math.max(0, (tgt.nx + 1) * 0.5));
@@ -597,7 +609,7 @@
 
   if (typeof MutationObserver !== "undefined") {
     const mo = new MutationObserver(function () {
-      applyTargets(currentLab, false);
+      applyTargets(currentLab, true);
       drawFrame();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
