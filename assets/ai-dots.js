@@ -522,15 +522,15 @@
     const maxSafeGlow = Math.max(24, Math.min(cx, width - cx, cy, height - cy) * 0.92);
     const glowR = Math.min(spanX * 1.05, maxSafeGlow);
     const glow = ctx.createRadialGradient(cx, cy, glowR * 0.08, cx, cy, glowR);
-    glow.addColorStop(0, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + "," + (isDark ? "0.14" : "0.09") + ")");
-    glow.addColorStop(0.55, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + "," + (isDark ? "0.045" : "0.028") + ")");
+    glow.addColorStop(0, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + "," + (isDark ? "0.14" : "0.15") + ")");
+    glow.addColorStop(0.55, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + "," + (isDark ? "0.045" : "0.05") + ")");
     glow.addColorStop(1, "rgba(" + c1[0] + "," + c1[1] + "," + c1[2] + ",0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
     ctx.fill();
 
-    const baseAlpha = isDark ? 0.88 : 0.82;
+    const baseAlpha = isDark ? 0.88 : 0.93;
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const p = particles[i];

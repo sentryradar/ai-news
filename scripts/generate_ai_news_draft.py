@@ -397,13 +397,38 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
     return records
 
 
+def _month_bounds(target_month: str) -> tuple[str, str]:
+    """Return inclusive start YYYY-MM-DD and exclusive next-month YYYY-MM-DD."""
+    year, month = map(int, target_month.split("-"))
+    start = f"{year:04d}-{month:02d}-01"
+    if month == 12:
+        end = f"{year + 1:04d}-01-01"
+    else:
+        end = f"{year:04d}-{month + 1:02d}-01"
+    return start, end
+
+
 def collect_ai_news_candidates(
     lookback_days: int,
     reported_map: dict[str, Any],
     seen_urls: dict[str, Any],
+    target_month: str = "",
 ) -> list[dict[str, str]]:
     """Pre-check public RSS and Atom feeds for unseen frontier AI candidates."""
-    feeds = [
+    if target_month:
+        import urllib.parse
+        start_str, end_str = _month_bounds(target_month)
+        queries = [
+            ("Google News Labs Backfill", f"(OpenAI OR Anthropic OR DeepMind OR Gemini OR Claude OR GPT OR DeepSeek OR Kimi OR Grok OR Mistral OR Qwen OR Perplexity) after:{start_str} before:{end_str}", "hl=en-US&gl=US&ceid=US:en"),
+            ("Google News AI KR Backfill", f"(OpenAI OR 앤트로픽 OR 딥마인드 OR 제미나이 OR 클로드 OR 딥시크 OR AI 윤리 OR AI 규제) (site:yna.co.kr OR site:zdnet.co.kr OR site:etnews.com) after:{start_str} before:{end_str}", "hl=ko&gl=KR&ceid=KR:ko"),
+            ("Google News AI CN Backfill", f"(DeepSeek OR Kimi OR Qwen OR 通义千问) (site:jiqizhixin.com OR site:qbitai.com OR site:36kr.com) after:{start_str} before:{end_str}", "hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
+        ]
+        feeds = [
+            (lbl, f"https://news.google.com/rss/search?q={urllib.parse.quote(q)}&{loc}")
+            for lbl, q, loc in queries
+        ]
+    else:
+        feeds = [
         ("OpenAI Blog", "https://openai.com/news/rss.xml"),
         ("Google DeepMind", "https://deepmind.google/blog/rss.xml"),
         ("Google AI Blog", "https://blog.google/technology/ai/rss/"),
@@ -424,11 +449,8 @@ def collect_ai_news_candidates(
         ("연합뉴스 IT/과학", "https://www.yna.co.kr/rss/science.xml"),
         ("NHK 과학·IT", "https://www3.nhk.or.jp/rss/news/cat3.xml"),
         ("Le Monde Tech", "https://www.lemonde.fr/technologies/rss_full.xml"),
-        (
-            "Google News China AI (zh-CN)",
-            "https://news.google.com/rss/search?q=(DeepSeek+OR+Kimi+OR+%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE+OR+Qwen+OR+Moonshot)+(site:jiqizhixin.com+OR+site:qbitai.com+OR+site:36kr.com+OR+site:reuters.com)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
-        ),
-    ]
+        ("Google News China AI (zh-CN)", "https://news.google.com/rss/search?q=(DeepSeek+OR+Kimi+OR+%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE+OR+Qwen+OR+Moonshot)+(site:jiqizhixin.com+OR+site:qbitai.com+OR+site:36kr.com+OR+site:reuters.com)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
+        ]
     reported_source_urls = {
         str(entry.get("source_url", "")).strip()
         for entry in reported_map.values()
@@ -452,7 +474,10 @@ def collect_ai_news_candidates(
                 if link in reported_source_urls or link in seen_urls:
                     continue
                 pub_dt = parse_rss_pubdate(raw_date)
-                if pub_dt is not None and pub_dt < cutoff_dt:
+                if target_month:
+                    if pub_dt is not None and not pub_dt.strftime("%Y-%m-%d").startswith(target_month):
+                        continue
+                elif pub_dt is not None and pub_dt < cutoff_dt:
                     continue
                 clean_desc = re.sub(r"<[^>]+>", " ", desc)[:320].strip()
                 if not is_frontier_candidate_text(f"{title} {clean_desc}"):
@@ -729,6 +754,7 @@ def request_gemini_ai_news(
     lookback_days: int,
     active_story_keys: list[str],
     candidates: list[dict[str, str]],
+    backfill_mode: bool = False,
 ) -> list[AiNewsItem]:
     """Call Gemini in 8-item micro-batches without Search grounding."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -747,9 +773,10 @@ def request_gemini_ai_news(
     batch_size = 8
     total_chunks = (len(candidates) + batch_size - 1) // batch_size
     run_start = time.monotonic()
+    budget_sec = 1320 if backfill_mode else MAX_RUN_SECONDS
 
     for chunk_idx in range(total_chunks):
-        if time.monotonic() - run_start > MAX_RUN_SECONDS:
+        if time.monotonic() - run_start > budget_sec:
             print("[Budget] Time budget reached; saving items collected so far", flush=True)
             break
         chunk = candidates[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
@@ -822,6 +849,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Number of recent days to search for frontier AI releases.",
     )
     parser.add_argument(
+        "--month",
+        default="",
+        help="Optional target YYYY-MM month for historical backfill.",
+    )
+    parser.add_argument(
+        "--backfill-mode",
+        action="store_true",
+        help="Enable extended 22m time budget and non-fatal partial-save retries.",
+    )
+    parser.add_argument(
         "--dry-run-fixture",
         action="store_true",
         help="Run offline verification with deterministic fixture data.",
@@ -863,6 +900,7 @@ def main(argv: list[str] | None = None) -> int:
             args.lookback_days,
             reported_map,
             seen_urls,
+            target_month=args.month.strip(),
         )
         if not rss_candidates:
             print("No new frontier AI news candidates detected; skipping Gemini API call.")
@@ -872,6 +910,7 @@ def main(argv: list[str] | None = None) -> int:
             args.lookback_days,
             active_story_keys,
             rss_candidates,
+            backfill_mode=args.backfill_mode,
         )
 
     index_payload = load_news_index()
