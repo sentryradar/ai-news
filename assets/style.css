@@ -1787,7 +1787,9 @@ tr:last-child td {
 [data-theme="dark"] .badge--lab-nvidia { color: #a3e635; background: rgba(163, 230, 53, 0.14); border-color: rgba(163, 230, 53, 0.32); }
 .badge--lab-deepseek { color: #4338ca; background: rgba(67, 56, 202, 0.09); border-color: rgba(67, 56, 202, 0.26); }
 [data-theme="dark"] .badge--lab-deepseek { color: #818cf8; background: rgba(129, 140, 248, 0.14); border-color: rgba(129, 140, 248, 0.32); }
+.badge--lab-moonshot,
 .badge--lab-kimi { color: #7e22ce; background: rgba(126, 34, 206, 0.09); border-color: rgba(126, 34, 206, 0.26); }
+[data-theme="dark"] .badge--lab-moonshot,
 [data-theme="dark"] .badge--lab-kimi { color: #c084fc; background: rgba(192, 132, 252, 0.14); border-color: rgba(192, 132, 252, 0.32); }
 .badge--lab-meta { color: #1d4ed8; background: rgba(29, 78, 216, 0.09); border-color: rgba(29, 78, 216, 0.26); }
 [data-theme="dark"] .badge--lab-meta { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.32); }
