@@ -6,34 +6,4 @@
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
-  <url>
-    <loc>https://sentryradar.github.io/ai-news/posts/20261216-meta-20261216-muse-us.html</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://sentryradar.github.io/ai-news/posts/20261216-gdm-20261216-gemini-titanium.html</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://sentryradar.github.io/ai-news/posts/20261216-gdm-20261216-gemini-live-1.html</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://sentryradar.github.io/ai-news/posts/20261215-openai-20261215-gpt6-cyber.html</loc>
-    <lastmod>2026-12-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://sentryradar.github.io/ai-news/posts/20261215-gdm-20261215-gemini-4-science.html</loc>
-    <lastmod>2026-12-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
 </urlset>

@@ -10,12 +10,11 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 뉴스 - SENTRYRADAR</title>
+  <title>AI 산업 — SENTRYRADAR</title>
   <meta name="description" content="OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI 등 프론티어 랩과 컴퓨트 인프라 소식을 1차 출처 기준으로 정리하는 아카이브입니다." />
   <link rel="canonical" href="https://sentryradar.github.io/ai-news/" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="assets/style.css" />
   <script>
@@ -40,7 +39,7 @@
           <ul class="nav-links">
             <li><a href="https://sentryradar.github.io/">홈</a></li>
             <li><a href="https://sentryradar.github.io/macro/">거시경제</a></li>
-            <li><a href="index.html" aria-current="page">AI 뉴스</a></li>
+            <li><a href="index.html" aria-current="page">AI 산업</a></li>
             <li><a href="https://sentryradar.github.io/about.html">운영 원칙</a></li>
           </ul>
         </nav>
@@ -60,48 +59,44 @@
     </div>
     <nav class="mobile-drawer" data-mobile-drawer aria-label="모바일 메뉴">
       <a href="https://sentryradar.github.io/macro/">거시경제</a>
-      <a href="index.html" aria-current="page">AI 뉴스</a>
+      <a href="index.html" aria-current="page">AI 산업</a>
       <a href="https://sentryradar.github.io/about.html">운영 원칙</a>
     </nav>
   </header>
 
   <main>
-    <section class="hero-stage hero-stage--sub" aria-label="AI 뉴스 소개 및 필터">
+    <section class="hero-stage hero-stage--sub" aria-label="AI 산업 소개">
       <canvas class="hero-globe-canvas hero-aidots-canvas" id="hero-ai-dots" aria-hidden="true"></canvas>
       <div class="container">
-        <div class="breadcrumb">
-          <a href="https://sentryradar.github.io/">홈</a> / <span>AI 뉴스</span>
-        </div>
-        <h1>프론티어 AI 뉴스 아카이브</h1>
+        <h1>프론티어 AI 산업 아카이브</h1>
         <p class="lead">
-          OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI 등 프론티어 랩의 파운데이션 모델·추론·에이전트·컴퓨트 인프라 소식을 1차 출처 기준으로 정리합니다.
+          OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI 등 프론티어 랩의 모델·추론·에이전트·컴퓨트 인프라 소식을 1차 출처 기준으로 압축 정리합니다.
         </p>
-
-        <div class="filter-bar" role="region" aria-label="프론티어 랩 필터">
-          <div class="filter-head">
-            <span class="filter-label">프론티어 랩 / 인프라 필터</span>
-          </div>
-          <div class="filter-pills" id="lab-filters">
-            <button class="pill is-active" type="button" data-lab="전체">전체</button>
-            <button class="pill" type="button" data-lab="OpenAI">OpenAI</button>
-            <button class="pill" type="button" data-lab="Anthropic">Anthropic</button>
-            <button class="pill" type="button" data-lab="Google DeepMind">Google DeepMind</button>
-            <button class="pill" type="button" data-lab="Nvidia">Nvidia</button>
-            <button class="pill" type="button" data-lab="DeepSeek">DeepSeek</button>
-            <button class="pill" type="button" data-lab="Kimi">Kimi</button>
-            <button class="pill" type="button" data-lab="Meta AI">Meta AI</button>
-          </div>
-        </div>
       </div>
     </section>
 
     <div class="container">
-
-      <div class="archive-toolbar">
-        <p class="result-count" id="result-count"></p>
-        <input class="search-input" id="news-search" type="search" placeholder="모델명, GPU, 가격, 에이전트, 출처 검색…" aria-label="AI 뉴스 검색" />
+      <div class="archive-toolbar" role="region" aria-label="프론티어 랩 필터">
+        <div class="filter-pills" id="lab-filters">
+          <button class="pill is-active" type="button" data-lab="전체">전체</button>
+          <button class="pill" type="button" data-lab="OpenAI">OpenAI</button>
+          <button class="pill" type="button" data-lab="Anthropic">Anthropic</button>
+          <button class="pill" type="button" data-lab="Google DeepMind">Google DeepMind</button>
+          <button class="pill" type="button" data-lab="Nvidia">Nvidia</button>
+          <button class="pill" type="button" data-lab="DeepSeek">DeepSeek</button>
+          <button class="pill" type="button" data-lab="Kimi">Kimi</button>
+          <button class="pill" type="button" data-lab="Meta AI">Meta AI</button>
+        </div>
       </div>
+
       <div class="archive-grid" id="news-list"></div>
+      <nav class="pagination-bar" id="pagination-bar" aria-label="페이지 이동"></nav>
+      <div class="archive-bottom-bar">
+        <div class="search-box">
+          <svg class="search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input class="search-input" id="news-search" type="search" placeholder="모델명, GPU, 가격, 에이전트, 출처 검색…" aria-label="AI 산업 검색" />
+        </div>
+      </div>
 
       <!-- Google AdSense 슬롯 (목록 하단, 승인 후 .ad-slot 에 is-active 클래스 추가 및 아래 주석 해제) -->
       <aside class="ad-slot" aria-label="광고" data-ad-slot="archive-bottom">
@@ -131,95 +126,25 @@
   <script src="assets/theme.js"></script>
   <script src="assets/ai-dots.js"></script>
   <script>
-    /* AUTO-DATA-START */
-    const AI_NEWS = [
-      {
-            "title": "Meta AI, 미국 내 Meta AI 글래스에 Muse 적용",
-            "url": "posts/20261216-meta-20261216-muse-us.html",
-            "date": "2026-12-16",
-            "lab": "Meta AI",
-            "topic": "에이전트 및 어시스턴트 기능",
-            "summary": "미국 내 Meta AI 글래스에 연결된 앱과 서비스 접근, 기기 간 대화 연속성, 사용자 지정 호출어를 지원하는 Muse 업그레이드가 적용됩니다.",
-            "metrics": [
-                  "미국 지역 출시",
-                  "연결 앱·교차 기기 대화 지원"
-            ],
-            "takeaway": "Meta AI가 외부 서비스 연동과 기기 간 컨텍스트 유지를 통해 어시스턴트 에이전트 기능을 확장하고 있습니다.",
-            "source_name": "TechCrunch",
-            "source_url": "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/",
-            "is_followup": false
-      },
-      {
-            "title": "Google DeepMind, Gemini Titanium 기반 프론티어 사이버 방어 발표",
-            "url": "posts/20261216-gdm-20261216-gemini-titanium.html",
-            "date": "2026-12-16",
-            "lab": "Google DeepMind",
-            "topic": "사이버 방어 모델",
-            "summary": "Google DeepMind가 Gemini Titanium을 활용한 프론티어 사이버 방어 역량 고도화 내용을 공개했습니다.",
-            "metrics": [
-                  "Gemini Titanium",
-                  "프론티어 사이버 방어"
-            ],
-            "takeaway": "주요 AI 연구소가 차세대 파운데이션 모델을 사이버 보안 방어 영역으로 특화 적용하는 움직임이 이어지고 있습니다.",
-            "source_name": "Google DeepMind",
-            "source_url": "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/",
-            "is_followup": false
-      },
-      {
-            "title": "Google DeepMind, Gemini Live 1 및 Gemini Live Duplex 1 공개",
-            "url": "posts/20261216-gdm-20261216-gemini-live-1.html",
-            "date": "2026-12-16",
-            "lab": "Google DeepMind",
-            "topic": "멀티모달 대화 모델",
-            "summary": "Google DeepMind가 자연스러운 대화를 위한 Gemini Live 1 및 Gemini Live Duplex 1을 소개했습니다.",
-            "metrics": [
-                  "Gemini Live 1",
-                  "Gemini Live Duplex 1"
-            ],
-            "takeaway": "전용 실시간 대화 모델 라인업을 통해 양방향 멀티모달 상호작용 고도화를 추진하고 있습니다.",
-            "source_name": "Google DeepMind",
-            "source_url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
-            "is_followup": false
-      },
-      {
-            "title": "OpenAI, GPT-6 Cyber로 NGINX HTTP/2 취약점 평가",
-            "url": "posts/20261215-openai-20261215-gpt6-cyber.html",
-            "date": "2026-12-15",
-            "lab": "OpenAI",
-            "topic": "사이버 보안 모델 연구",
-            "summary": "OpenAI가 GPT-6 Cyber와 동적 위어드 머신 프로그래밍 기법을 활용해 NGINX HTTP/2 취약점의 악용 가능성을 평가했습니다.",
-            "metrics": [
-                  "GPT-6 Cyber",
-                  "NGINX HTTP/2 취약점 분석"
-            ],
-            "takeaway": "프론티어 AI 모델의 취약점 분석 역량이 실제 서버 소프트웨어의 보안 위험을 재평가하는 데 활용되고 있습니다.",
-            "source_name": "OpenAI Blog",
-            "source_url": "https://openai.com/index/dynamic-weird-machine-programming",
-            "is_followup": false
-      },
-      {
-            "title": "Google DeepMind, Gemini 4의 과학 연구 가속 사례 공개",
-            "url": "posts/20261215-gdm-20261215-gemini-4-science.html",
-            "date": "2026-12-15",
-            "lab": "Google DeepMind",
-            "topic": "파운데이션 모델 활용",
-            "summary": "Google DeepMind가 Gemini 4 모델이 과학자들의 연구 가속을 지원하는 방식을 소개했습니다.",
-            "metrics": [
-                  "Gemini 4",
-                  "과학 연구 지원"
-            ],
-            "takeaway": "범용 프론티어 모델인 Gemini 4가 연구 워크플로 보조 도구로 활용 범위를 넓히고 있습니다.",
-            "source_name": "Google DeepMind",
-            "source_url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
-            "is_followup": false
-      }
-    ];
-    /* AUTO-DATA-END */
+    const LAB_BADGE_CLASS = {
+      "OpenAI": "badge--lab-openai",
+      "Anthropic": "badge--lab-anthropic",
+      "Google DeepMind": "badge--lab-deepmind",
+      "Nvidia": "badge--lab-nvidia",
+      "DeepSeek": "badge--lab-deepseek",
+      "Kimi": "badge--lab-kimi",
+      "Meta AI": "badge--lab-meta"
+    };
+    const PAGE_SIZE = 5;
 
+    let allNews = [];
     let activeLab = "전체";
+    let currentPage = 1;
+    let loadError = false;
+
     const listEl = document.getElementById("news-list");
+    const paginationEl = document.getElementById("pagination-bar");
     const searchEl = document.getElementById("news-search");
-    const countEl = document.getElementById("result-count");
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, function (c) {
@@ -227,72 +152,131 @@
       });
     }
 
-    function renderNews() {
-      const query = searchEl.value.trim().toLowerCase();
-      const filtered = AI_NEWS.filter(function (item) {
-        const matchLab = activeLab === "전체" || item.lab === activeLab;
-        const metricText = Array.isArray(item.metrics) ? item.metrics.join(" ") : "";
-        const haystack = (
-          item.title + " " +
-          item.lab + " " +
-          (item.topic || "") + " " +
-          item.summary + " " +
-          (item.takeaway || "") + " " +
-          (item.source_name || "") + " " +
-          metricText
-        ).toLowerCase();
-        return matchLab && (!query || haystack.includes(query));
-      });
+    function buildPageNumbers(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, function (_, idx) { return idx + 1; });
+      }
+      const pages = [1];
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      if (start > 2) pages.push("...");
+      for (let p = start; p <= end; p++) pages.push(p);
+      if (end < total - 1) pages.push("...");
+      pages.push(total);
+      return pages;
+    }
 
-      countEl.textContent = "총 " + filtered.length + "건";
-
-      if (!filtered.length) {
-        listEl.innerHTML =
-          '<div class="empty-state">조건에 맞는 프론티어 AI 뉴스 브리핑이 아직 없습니다. 자동 수집 워크플로우에서 PR 검토 후 게시됩니다.</div>';
+    function renderPagination(totalItems) {
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (!totalItems) {
+        paginationEl.innerHTML = "";
         return;
       }
 
-      listEl.innerHTML = filtered.map(function (item) {
+      const buttons = [];
+      buttons.push(
+        '<button class="page-btn" type="button" data-page="' + (currentPage - 1) + '"' +
+        (currentPage <= 1 ? " disabled" : "") + ">이전</button>"
+      );
+      buildPageNumbers(currentPage, totalPages).forEach(function (entry) {
+        if (entry === "...") {
+          buttons.push('<span class="page-ellipsis" aria-hidden="true">…</span>');
+        } else {
+          const isActive = entry === currentPage;
+          buttons.push(
+            '<button class="page-btn' + (isActive ? " is-active" : "") + '" type="button" data-page="' + entry + '"' +
+            (isActive ? ' aria-current="page"' : "") + ">" + entry + "</button>"
+          );
+        }
+      });
+      buttons.push(
+        '<button class="page-btn" type="button" data-page="' + (currentPage + 1) + '"' +
+        (currentPage >= totalPages ? " disabled" : "") + ">다음</button>"
+      );
+      paginationEl.innerHTML = buttons.join("");
+    }
+
+    function renderNews() {
+      if (loadError) {
+        listEl.innerHTML = '<div class="empty-state">AI 산업 데이터를 불러오지 못했습니다.</div>';
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const query = searchEl.value.trim().toLowerCase();
+      const filtered = allNews.filter(function (item) {
+        const matchLab = activeLab === "전체" || item.lab === activeLab;
+        const haystack = [
+          item.title,
+          item.lab,
+          item.topic || "",
+          item.summary || "",
+          item.takeaway || "",
+          item.source_name || ""
+        ].join(" ").toLowerCase();
+        return matchLab && (!query || haystack.includes(query));
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML =
+          '<div class="empty-state">조건에 맞는 프론티어 AI 산업 브리핑이 아직 없습니다.</div>';
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+
+      listEl.innerHTML = pageItems.map(function (item) {
         const followupBadge = item.is_followup
           ? '<span class="badge badge--followup">[후속]</span>'
           : "";
+        const labClass = LAB_BADGE_CLASS[item.lab] || "badge--ai";
         const topicBadge = item.topic
           ? '<span class="badge badge--neutral">' + escapeHtml(item.topic) + "</span>"
-          : "";
-        const chipsHtml = Array.isArray(item.metrics) && item.metrics.length
-          ? '<div class="news-chips">' +
-            item.metrics.map(function (m) {
-              return '<span class="chip">' + escapeHtml(m) + "</span>";
-            }).join("") +
-            "</div>"
           : "";
         const takeawayHtml = item.takeaway
           ? '<div class="takeaway-box"><strong>시사점:</strong> ' + escapeHtml(item.takeaway) + "</div>"
           : "";
-        const sourceHtml = item.source_url
-          ? '<a class="source-link" href="' + escapeHtml(item.source_url) + '" target="_blank" rel="noopener noreferrer">원문 출처: ' + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
+        const sourceUrl = item.source_url || "#";
+        const titleHtml = sourceUrl !== "#"
+          ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title) + "</a>"
+          : escapeHtml(item.title);
+        const sourceHtml = sourceUrl !== "#"
+          ? '<a class="source-link" href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">원문 출처: ' + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
           : "";
 
         return (
           '<article class="entry-card">' +
             '<div class="entry-top">' +
               followupBadge +
-              '<span class="badge badge--ai">' + escapeHtml(item.lab) + "</span>" +
+              '<span class="badge ' + labClass + '">' + escapeHtml(item.lab) + "</span>" +
               topicBadge +
-              '<span class="entry-date">' + escapeHtml(item.date) + "</span>" +
+              '<span class="entry-date">' + escapeHtml(item.date || "") + "</span>" +
             "</div>" +
-            '<h2 class="entry-title"><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + "</a></h2>" +
-            '<p class="entry-excerpt">' + escapeHtml(item.summary) + "</p>" +
-            chipsHtml +
+            '<h2 class="entry-title">' + titleHtml + "</h2>" +
+            '<p class="entry-excerpt">' + escapeHtml(item.summary || "") + "</p>" +
             takeawayHtml +
-            '<div class="card-meta-links">' +
-              sourceHtml +
-              '<a href="' + escapeHtml(item.url) + '">브리핑 상세 보기 &rarr;</a>' +
-            "</div>" +
+            (sourceHtml ? '<div class="card-meta-links">' + sourceHtml + "</div>" : "") +
           "</article>"
         );
       }).join("");
+
+      renderPagination(filtered.length);
     }
+
+    paginationEl.addEventListener("click", function (event) {
+      const btn = event.target.closest("button[data-page]");
+      if (!btn || btn.disabled) return;
+      const nextPage = Number(btn.getAttribute("data-page"));
+      if (!Number.isFinite(nextPage) || nextPage === currentPage) return;
+      currentPage = nextPage;
+      renderNews();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
 
     document.querySelectorAll("#lab-filters .pill").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -301,6 +285,7 @@
         });
         btn.classList.add("is-active");
         activeLab = btn.getAttribute("data-lab");
+        currentPage = 1;
         if (window.SentryRadarAiDots) {
           window.SentryRadarAiDots.focusLab(activeLab);
         }
@@ -308,8 +293,28 @@
       });
     });
 
-    searchEl.addEventListener("input", renderNews);
-    renderNews();
+    searchEl.addEventListener("input", function () {
+      currentPage = 1;
+      renderNews();
+    });
+
+    fetch("data/news_index.json")
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        return resp.json();
+      })
+      .then(function (payload) {
+        const items = Array.isArray(payload.items) ? payload.items.slice() : [];
+        items.sort(function (a, b) {
+          return String(b.date || "").localeCompare(String(a.date || ""));
+        });
+        allNews = items;
+        renderNews();
+      })
+      .catch(function () {
+        loadError = true;
+        renderNews();
+      });
   </script>
 </body>
 </html>
