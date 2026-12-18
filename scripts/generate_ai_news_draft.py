@@ -670,6 +670,26 @@ def prune_expired_reports(
     return kept
 
 
+def verify_live_source_url(url: str) -> bool:
+    """Verify source_url is not a 404/410 or generic index/changelog redirect."""
+    try:
+        resp = requests.get(
+            url,
+            headers=HTTP_HEADERS,
+            timeout=6,
+            allow_redirects=True,
+            stream=True,
+        )
+        if resp.status_code in (404, 410):
+            return False
+        final_path = urlparse(resp.url).path.rstrip("/").lower()
+        if final_path in ("", "/changelog", "/news", "/blog", "/articles", "/press"):
+            return False
+        return True
+    except requests.RequestException:
+        return True
+
+
 def is_clean_ai_news_item(item: AiNewsItem) -> bool:
     """Enforce frontier lab scope, exclude robotics/clinical/wet-lab, and reject hype slop."""
     if not item.is_frontier_infra_scope:
@@ -681,6 +701,9 @@ def is_clean_ai_news_item(item: AiNewsItem) -> bool:
     if item.lab == "Nvidia" and any(chip in lowered for chip in NVIDIA_CHIP_EXCLUSION_KEYWORDS):
         return False
     if any(slop in combined for slop in BANNED_SLOP_PHRASES):
+        return False
+    if not verify_live_source_url(item.source_url):
+        print(f"[SKIP dead/generic URL] {item.source_url}", flush=True)
         return False
     return True
 
