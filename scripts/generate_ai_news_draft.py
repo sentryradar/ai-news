@@ -70,6 +70,9 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "cnbc.com",
     "venturebeat.com",
     "arstechnica.com",
+    "wired.com",
+    "technologyreview.com",
+    "engineering.fb.com",
 )
 
 FRONTIER_LAB_KEYWORDS: tuple[str, ...] = (
@@ -124,6 +127,13 @@ EXCLUDED_DOMAIN_KEYWORDS: tuple[str, ...] = (
     "단백질 구조 예측",
     "genomics",
     "drug discovery",
+    "affair",
+    "scandal",
+    "gossip",
+    "찌라시",
+    "미확인 루머",
+    "열애설",
+    "사생활",
 )
 
 BANNED_SLOP_PHRASES: tuple[str, ...] = (
@@ -247,7 +257,7 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
     records: list[tuple[str, str, str | None, str]] = []
     rss_items = root.findall(".//item")
     if rss_items:
-        for item_el in rss_items[:12]:
+        for item_el in rss_items[:60]:
             title_el = item_el.find("title")
             link_el = item_el.find("link")
             pub_el = item_el.find("pubDate")
@@ -259,7 +269,7 @@ def _extract_feed_entries(root: ET.Element) -> list[tuple[str, str, str | None, 
             records.append((title, link, raw_date, desc))
         return records
 
-    for entry_el in root.findall(f".//{ATOM_NS}entry")[:12]:
+    for entry_el in root.findall(f".//{ATOM_NS}entry")[:60]:
         title_el = entry_el.find(f"{ATOM_NS}title")
         pub_el = entry_el.find(f"{ATOM_NS}published")
         if pub_el is None:
@@ -292,10 +302,14 @@ def collect_ai_news_candidates(
     feeds = [
         ("OpenAI Blog", "https://openai.com/news/rss.xml"),
         ("Google DeepMind", "https://deepmind.google/blog/rss.xml"),
+        ("Google AI Blog", "https://blog.google/technology/ai/rss/"),
         ("Nvidia Blog", "https://blogs.nvidia.com/feed/"),
+        ("Nvidia Newsroom", "https://nvidianews.nvidia.com/releases.xml"),
+        ("Meta Newsroom", "https://about.fb.com/news/feed/"),
         ("TechCrunch", "https://techcrunch.com/category/artificial-intelligence/feed/"),
         ("The Verge", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"),
-        ("VentureBeat", "https://venturebeat.com/category/ai/feed/"),
+        ("Wired AI", "https://www.wired.com/feed/tag/ai/latest/rss"),
+        ("MIT Technology Review", "https://www.technologyreview.com/feed/"),
         ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/technology-lab"),
         ("CNBC Tech", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"),
     ]
@@ -349,9 +363,8 @@ def collect_ai_news_candidates(
             continue
 
     candidates.sort(key=lambda item: item.get("published_date", ""), reverse=True)
-    selected = candidates[:20]
-    print(f"[Candidates] total={len(candidates)}, selected={len(selected)}", flush=True)
-    return selected
+    print(f"[Candidates] total={len(candidates)}", flush=True)
+    return candidates
 
 
 def build_prompt(
@@ -378,7 +391,7 @@ def build_prompt(
         "- 웨트랩(바이오·신약·유전체·단백질 연구)\n\n"
         "출처 및 카드 압축 작성 원칙 (Google Search 그라운딩 미사용):\n"
         "1. 아래 사전 수집된 후보 목록의 URL과 사실만 바탕으로 작성하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
-        "2. 신뢰 출처 즉시 출판 원칙: 각 연구소 공식 블로그 또는 최상위 신뢰 테크·경제 언론사(TechCrunch, The Verge, Reuters, Bloomberg, CNBC, VentureBeat, Ars Technica)에 발표된 실질적 뉴스라면 단독 보도라도 즉시 출판하십시오.\n"
+        "2. 전수 아카이브 및 공신력 원칙: 이 8건 이하의 소배치에 포함된 공식 연구소 블로그 또는 최상위 신뢰 테크·경제 언론사(TechCrunch, The Verge, Wired, MIT Technology Review, Reuters, Bloomberg, CNBC, Ars Technica)의 검증된 AI 산업·모델·인프라 뉴스는 임의로 생략하거나 골라내지 말고 모두 빠짐없이 카드로 작성하십시오. 단, 개인 사생활·열애설·미확인 루머(찌라시)는 반드시 제외하십시오.\n"
         "3. 1카드 = 1뉴스 원칙: 서로 다른 기업이나 별개 보고서를 하나로 합치지 마십시오.\n"
         "4. 카드 압축: 별도 상세 페이지 없이 카드 한 장으로 읽히도록 summary는 핵심 수치·기능을 포함한 2~3문장(~합니다/~입니다 체)으로 압축하고, takeaway에 1줄 테크 시사점을 작성하십시오.\n"
         f"5. 최근 14일 내 이미 다룬 story_key 목록: [{active_keys_text}]. "
@@ -456,8 +469,10 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with 90s wall-clock cap, low thinking, and 3-tier fallback."""
+    """Call Gemini models with configurable wall-clock/HTTP timeouts and 3-tier fallback."""
     model_chain = resolve_model_chain()
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "90") or "90")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "120") or "120")
     last_error: Exception | None = None
 
     for tier_idx, model_name in enumerate(model_chain):
@@ -468,14 +483,14 @@ def call_gemini_with_retry_and_fallback(
                 flush=True,
             )
             try:
-                with _wall_clock_timeout(90):
+                with _wall_clock_timeout(wall_timeout):
                     interaction = client.interactions.create(
                         model=model_name,
                         system_instruction=system_instruction,
                         input=prompt,
                         generation_config={
                             "thinking_level": "low",
-                            "max_output_tokens": 4096,
+                            "max_output_tokens": 8192,
                         },
                         response_format={
                             "type": "text",
@@ -483,7 +498,7 @@ def call_gemini_with_retry_and_fallback(
                             "schema": schema,
                         },
                         store=False,
-                        timeout=60.0,
+                        timeout=http_timeout,
                     )
                 return extract_json_text(interaction)
             except Exception as exc:  # noqa: BLE001
@@ -580,7 +595,7 @@ def request_gemini_ai_news(
     active_story_keys: list[str],
     candidates: list[dict[str, str]],
 ) -> list[AiNewsItem]:
-    """Call Gemini without Google Search grounding using pre-filtered RSS/Atom candidates."""
+    """Call Gemini in 8-item micro-batches without Search grounding."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
@@ -592,26 +607,35 @@ def request_gemini_ai_news(
         "당신은 프론티어 AI 연구소와 컴퓨트 인프라 소식만 엄선해 카드 한 장으로 압축하는 중립적 리서치 에디터입니다. "
         "모든 문장은 사실 중심의 ~합니다/~입니다 체로 작성하고, 1카드 1뉴스 원칙을 반드시 지키십시오."
     )
-    raw_json = call_gemini_with_retry_and_fallback(
-        client=client,
-        system_instruction=system_instruction,
-        prompt=build_prompt(lookback_days, active_story_keys, candidates),
-        schema=strip_schema_constraints(AiNewsBatchResponse.model_json_schema()),
-    )
-    if not raw_json:
-        return []
-    payload = json.loads(raw_json)
-    raw_items = payload.get("items", []) if isinstance(payload, dict) else []
-    if not isinstance(raw_items, list):
-        return []
-
+    schema = strip_schema_constraints(AiNewsBatchResponse.model_json_schema())
     validated_items: list[AiNewsItem] = []
-    for raw_item in raw_items:
-        try:
-            validated_items.append(AiNewsItem.model_validate(raw_item))
-        except ValidationError as exc:
-            print(f"[SKIP invalid schema item] {exc}", flush=True)
-    return validated_items[:8]
+    batch_size = 8
+    total_chunks = (len(candidates) + batch_size - 1) // batch_size
+
+    for chunk_idx in range(total_chunks):
+        chunk = candidates[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
+        print(
+            f"[Batch] AI news chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
+            flush=True,
+        )
+        raw_json = call_gemini_with_retry_and_fallback(
+            client=client,
+            system_instruction=system_instruction,
+            prompt=build_prompt(lookback_days, active_story_keys, chunk),
+            schema=schema,
+        )
+        if not raw_json:
+            continue
+        payload = json.loads(raw_json)
+        raw_items = payload.get("items", []) if isinstance(payload, dict) else []
+        if not isinstance(raw_items, list):
+            continue
+        for raw_item in raw_items:
+            try:
+                validated_items.append(AiNewsItem.model_validate(raw_item))
+            except ValidationError as exc:
+                print(f"[SKIP invalid schema item] {exc}", flush=True)
+    return validated_items
 
 
 def fixture_ai_news_items() -> list[AiNewsItem]:
@@ -760,12 +784,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         existing_ids.add(item.item_id)
         existing_source_urls.add(item.source_url)
+        seen_urls[item.source_url] = now_iso
         created_count += 1
         print(f"[CREATED] {item.item_id} ({item.lab})")
 
     if created_count > 0:
-        for cand in candidates_to_record:
-            seen_urls[cand["url"]] = now_iso
         REPORTED_PATH.write_text(
             json.dumps(reported_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
