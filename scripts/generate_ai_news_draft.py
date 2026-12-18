@@ -27,11 +27,8 @@ INDEX_DATA_PATH = ROOT_DIR / "data" / "news_index.json"
 TOPIC_TAGS_PATH = ROOT_DIR / "data" / "topic_tags.json"
 
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
-DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
-DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 RETENTION_DAYS = 14
 MAX_RUN_SECONDS = 780
-SKIPPED_MODELS: set[str] = set()
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 HTTP_HEADERS = {
@@ -98,6 +95,12 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "arstechnica.com",
     "wired.com",
     "technologyreview.com",
+    "yna.co.kr",
+    "nhk.or.jp",
+    "lemonde.fr",
+    "36kr.com",
+    "jiqizhixin.com",
+    "qbitai.com",
 )
 
 NVIDIA_CHIP_EXCLUSION_KEYWORDS: tuple[str, ...] = (
@@ -156,6 +159,17 @@ FRONTIER_LAB_KEYWORDS: tuple[str, ...] = (
     "reasoning model",
     "datacenter",
     "data center",
+    "ai ethics",
+    "ai 윤리",
+    "저작권",
+    "편향성",
+    "딥페이크",
+    "人工智能",
+    "大模型",
+    "生成式ai",
+    "人工知能",
+    "生成ai",
+    "intelligence artificielle",
 )
 
 EXCLUDED_DOMAIN_KEYWORDS: tuple[str, ...] = (
@@ -221,6 +235,7 @@ def normalize_single_topic(raw_topic: str, known_tags: list[str]) -> str:
         cleaned = cleaned.split("/", 1)[0].strip()
     lowered = cleaned.lower()
     mapping = (
+        (("윤리", "저작권", "편향", "딥페이크", "ethics", "copyright", "bias"), "AI 윤리"),
         (("규제", "정책", "법안", "안전"), "AI 규제" if "규제" in lowered or "법" in lowered else "안전성"),
         (("에이전트", "어시스턴트", "agent"), "에이전트"),
         (("추론", "reasoning"), "추론"),
@@ -311,19 +326,9 @@ def strip_schema_constraints(node: Any) -> Any:
 
 
 def resolve_model_chain() -> list[str]:
-    """Read deduplicated 3-tier Gemini model fallback chain from env vars."""
-    raw_models = [
-        os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL,
-        os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
-        or DEFAULT_FALLBACK_MODEL,
-        os.getenv("GEMINI_FINAL_FALLBACK_MODEL", DEFAULT_FINAL_FALLBACK_MODEL).strip()
-        or DEFAULT_FINAL_FALLBACK_MODEL,
-    ]
-    chain: list[str] = []
-    for model_name in raw_models:
-        if model_name not in chain:
-            chain.append(model_name)
-    return chain
+    """Use only the primary Hydrogen model without downgrading quality."""
+    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    return [model_name]
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
@@ -416,6 +421,13 @@ def collect_ai_news_candidates(
         ("MIT Technology Review", "https://www.technologyreview.com/feed/"),
         ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/technology-lab"),
         ("CNBC Tech", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=19854910"),
+        ("연합뉴스 IT/과학", "https://www.yna.co.kr/rss/science.xml"),
+        ("NHK 과학·IT", "https://www3.nhk.or.jp/rss/news/cat3.xml"),
+        ("Le Monde Tech", "https://www.lemonde.fr/technologies/rss_full.xml"),
+        (
+            "Google News China AI (zh-CN)",
+            "https://news.google.com/rss/search?q=(DeepSeek+OR+Kimi+OR+%E9%80%9A%E4%B9%89%E5%8D%83%E9%97%AE+OR+Qwen+OR+Moonshot)+(site:jiqizhixin.com+OR+site:qbitai.com+OR+site:36kr.com+OR+site:reuters.com)&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        ),
     ]
     reported_source_urls = {
         str(entry.get("source_url", "")).strip()
@@ -488,7 +500,7 @@ def build_prompt(
         "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
         "- 대상 조직: OpenAI, Anthropic, Google DeepMind, Nvidia(AI 모델·소프트웨어·AI 플랫폼만), "
         "DeepSeek, Kimi, Meta AI, Perplexity, xAI, Microsoft AI, Apple, Amazon, Mistral AI, Alibaba\n"
-        "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, AI 검색·개발도구, AI 규제\n\n"
+        "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, AI 검색·개발도구, AI 규제, AI 윤리(저작권·편향성·딥페이크·거버넌스)\n\n"
         "엄격한 제외 범위 (하나라도 해당하면 절대 포함하지 말 것):\n"
         "- Nvidia 반도체·GPU 칩·HBM·파운드리 등 하드웨어 칩 뉴스 (Nvidia는 오직 AI 모델·소프트웨어·AI 플랫폼 소식만 수록)\n"
         "- 피지컬 AI / 로보틱스 / 휴머노이드 / 자율주행 하드웨어\n"
@@ -497,7 +509,7 @@ def build_prompt(
         "출처 및 카드 압축 작성 원칙 (Google Search 그라운딩 미사용):\n"
         "1. 아래 사전 수집된 후보 목록의 URL과 사실만 바탕으로 작성하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
         "2. 공신력 검증 및 source_type: 각 연구소 공식 블로그·뉴스룸 발표면 source_type='공식', 최상위 신뢰 테크·경제 언론사(TechCrunch, The Verge, Wired, MIT Technology Review, Reuters, Bloomberg, CNBC, Ars Technica) 기사면 source_type='뉴스'로 표기하십시오. 개인 사생활·열애설·미확인 루머(찌라시)는 절대 제외하십시오.\n"
-        "3. 태그 규칙: topic에는 '/'로 여러 주제를 묶지 말고 반드시 단일 태그(예: '모델 출시', '추론', '에이전트', '멀티모달', 'AI 규제', '안전성', '인프라', '검색', '개발 도구', '기업 도입', '오픈소스', '투자·파트너십') 1개만 작성하십시오.\n"
+        "3. 태그 규칙: topic에는 '/'로 여러 주제를 묶지 말고 반드시 단일 태그(예: '모델 출시', '추론', '에이전트', '멀티모달', 'AI 규제', 'AI 윤리', '안전성', '인프라', '검색', '개발 도구', '기업 도입', '오픈소스', '투자·파트너십') 1개만 작성하십시오.\n"
         "4. 요약 길이(2~5줄): summary는 PC 기준 최소 2줄~최대 5줄(120~520자, ~합니다/~입니다 체)로 배경·핵심 수치·기능을 충실히 요약하고, takeaway에 1줄 테크 시사점을 작성하십시오.\n"
         f"5. 최근 14일 내 이미 다룬 story_key 목록: [{active_keys_text}]. "
         "단순 재보도는 제외하고, 출시·가격 변경·규제 등 실질적 신규 사실이 있을 때만 "
@@ -574,67 +586,52 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with configurable timeouts, circuit breaker, and 3-tier fallback."""
-    model_chain = resolve_model_chain()
-    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "35") or "35")
-    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "45") or "45")
+    """Call Gemini Hydrogen with configurable timeouts and up to 5 progressive-backoff retries."""
+    model_name = resolve_model_chain()[0]
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "30") or "30")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "55") or "55")
+    backoff_schedule = (15.0, 30.0, 45.0, 60.0)
+    max_attempts = 5
     last_error: Exception | None = None
 
-    for tier_idx, model_name in enumerate(model_chain):
-        if model_name in SKIPPED_MODELS and tier_idx + 1 < len(model_chain):
-            continue
-        max_attempts = 2
-        for attempt in range(1, max_attempts + 1):
-            print(
-                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
-                flush=True,
-            )
-            try:
-                with _wall_clock_timeout(wall_timeout):
-                    interaction = client.interactions.create(
-                        model=model_name,
-                        system_instruction=system_instruction,
-                        input=prompt,
-                        generation_config={
-                            "thinking_level": "low",
-                            "max_output_tokens": 8192,
-                        },
-                        response_format={
-                            "type": "text",
-                            "mime_type": "application/json",
-                            "schema": schema,
-                        },
-                        store=False,
-                        timeout=http_timeout,
-                    )
-                return extract_json_text(interaction)
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
-                if not is_retryable_api_error(exc):
-                    raise
-                if is_rate_limit_error(exc) and attempt < max_attempts:
-                    wait_sec = 3.0 + random.uniform(0.0, 0.5)
-                    print(
-                        f"[Retry] {model_name} hit 429/quota; waiting {wait_sec:.2f}s",
-                        flush=True,
-                    )
-                    time.sleep(wait_sec)
-                    continue
-                if tier_idx + 1 < len(model_chain):
-                    if not is_rate_limit_error(exc):
-                        SKIPPED_MODELS.add(model_name)
-                        print(
-                            f"[CircuitBreaker] Skipping {model_name} for remaining chunks in this run",
-                            flush=True,
-                        )
-                    next_model = model_chain[tier_idx + 1]
-                    print(
-                        f"[Fallback] {model_name} failed "
-                        f"({type(exc).__name__}: {str(exc)[:160]}); "
-                        f"switching immediately to {next_model}",
-                        flush=True,
-                    )
-                break
+    for attempt in range(1, max_attempts + 1):
+        print(
+            f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+            flush=True,
+        )
+        try:
+            with _wall_clock_timeout(wall_timeout):
+                interaction = client.interactions.create(
+                    model=model_name,
+                    system_instruction=system_instruction,
+                    input=prompt,
+                    generation_config={
+                        "thinking_level": "low",
+                        "max_output_tokens": 8192,
+                    },
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                    store=False,
+                    timeout=http_timeout,
+                )
+            return extract_json_text(interaction)
+        except Exception as exc:  # noqa: BLE001
+            last_error = exc
+            if not is_retryable_api_error(exc):
+                raise
+            if attempt < max_attempts:
+                base_wait = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
+                wait_sec = base_wait + random.uniform(0.0, 3.0)
+                print(
+                    f"[Retry] {model_name} hit transient error "
+                    f"({type(exc).__name__}: {str(exc)[:140]}); waiting {wait_sec:.1f}s",
+                    flush=True,
+                )
+                time.sleep(wait_sec)
+                continue
 
     if last_error is not None:
         raise last_error
@@ -737,12 +734,22 @@ def request_gemini_ai_news(
             f"[Batch] AI news chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
             flush=True,
         )
-        raw_json = call_gemini_with_retry_and_fallback(
-            client=client,
-            system_instruction=system_instruction,
-            prompt=build_prompt(lookback_days, active_story_keys, chunk),
-            schema=schema,
-        )
+        try:
+            raw_json = call_gemini_with_retry_and_fallback(
+                client=client,
+                system_instruction=system_instruction,
+                prompt=build_prompt(lookback_days, active_story_keys, chunk),
+                schema=schema,
+            )
+        except Exception as exc:  # noqa: BLE001
+            if is_retryable_api_error(exc):
+                print(
+                    f"[PartialSave] AI news chunk {chunk_idx + 1}/{total_chunks} "
+                    f"exhausted 5 retries ({type(exc).__name__}); skipping chunk and keeping prior results.",
+                    flush=True,
+                )
+                continue
+            raise
         if not raw_json:
             continue
         payload = json.loads(raw_json)
