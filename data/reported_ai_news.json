@@ -44,6 +44,142 @@
       "source_url": "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/",
       "url": "posts/20261216-meta-20261216-muse-us.html",
       "recorded_at": "2026-12-17T13:58:46.130789+00:00"
+    },
+    "META-AI-DATA-CENTER-BAAJA-2026-12-18": {
+      "story_key": "META-AI-DATA-CENTER-BAAJA",
+      "lab": "Meta AI",
+      "title": "Meta’s massive AI data center is putting Congress’ new permitting law to the test",
+      "published_date": "2026-12-18",
+      "source_url": "https://www.theverge.com/ai-artificial-intelligence/1058774/meta-ai-data-center-baaja-permitting-law",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-CHIP-SMUGGLING-LUTNICK-2026-12-17": {
+      "story_key": "NVIDIA-CHIP-SMUGGLING-LUTNICK",
+      "lab": "Nvidia",
+      "title": "Lutnick says he will require tech to ‘brick’ chips and GPUs smuggled into China",
+      "published_date": "2026-12-17",
+      "source_url": "https://techcrunch.com/2026/12/17/lutnick-says-he-will-require-tech-to-brick-chips-and-gpus-smuggled-into-china/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "VERGE-2026-12-17-LUTNICK": {
+      "story_key": "NVIDIA-CHIP-SMUGGLING-HEARING",
+      "lab": "Nvidia",
+      "title": "Congress found a guy they’re madder at than Jensen Huang",
+      "published_date": "2026-12-17",
+      "source_url": "https://www.theverge.com/policy/1058656/commerce-secretary-howard-lutnick-senate-hearing",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "CNBC-LUTNICK-NVIDIA-2026-12-17": {
+      "story_key": "NVIDIA-LUTNICK-CHIP-CONTROLS",
+      "lab": "Nvidia",
+      "title": "Lutnick defends Commerce's pace on restricting chip sales",
+      "published_date": "2026-12-17",
+      "source_url": "https://www.cnbc.com/2026/12/17/howard-lutnick-testimony-live-updates.html",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "CNBC-AI-DEBT-2026-12-17": {
+      "story_key": "NVIDIA-AI-DATA-CENTER-DEBT",
+      "lab": "Nvidia",
+      "title": "Wall Street is growing wary of AI debt. Here’s what it will still finance",
+      "published_date": "2026-12-17",
+      "source_url": "https://www.cnbc.com/2026/12/17/ai-data-center-debt-financing-banks.html",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "META-DATACENTER-PUSH-2026-12-16": {
+      "story_key": "META-DATACENTER-PUSH",
+      "lab": "Meta AI",
+      "title": "Meta’s Big Data Center Push Is Off to a Rocky Start",
+      "published_date": "2026-12-16",
+      "source_url": "https://www.wired.com/story/meta-is-struggling-to-meet-its-own-data-center-targets/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-INVESTING-MODELS-2026-12-14": {
+      "story_key": "NVIDIA-NEMOTRON-INVESTING",
+      "lab": "Nvidia",
+      "title": "What Should Companies Invest in When AI Models Keep Getting Better?",
+      "published_date": "2026-12-14",
+      "source_url": "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "ITEM-2": {
+      "story_key": "OPENAI-WATER-ELECTRICITY",
+      "lab": "OpenAI",
+      "title": "How much water and electricity does AI use?",
+      "published_date": "2026-12-09",
+      "source_url": "https://openai.com/index/how-much-water-and-electricity-does-ai-use",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "ITEM-8": {
+      "story_key": "NVIDIA-PERPLEXITY-COMPUTER",
+      "lab": "Nvidia",
+      "title": "Perplexity Computer Runs on NVIDIA Accelerated Computing, Speeding Productivity at NVIDIA",
+      "published_date": "2026-12-08",
+      "source_url": "https://blogs.nvidia.com/blog/perplexity-computer-accelerated-computing-productivity/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-GTC-DC-GILAD-SHAINER-2026-12-03": {
+      "story_key": "NVIDIA-GTC-DC-NETWORKING",
+      "lab": "Nvidia",
+      "title": "NVIDIA’s Gilad Shainer: The Network Connects Racks of Servers Into ‘One Computer’",
+      "published_date": "2026-12-03",
+      "source_url": "https://blogs.nvidia.com/blog/gtc-washington-dc-gilad-shainer/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-GRID-DATA-CENTERS-2026-12-03": {
+      "story_key": "NVIDIA-GRID-DATA-CENTERS",
+      "lab": "Nvidia",
+      "title": "Light Switch to Dimmer: NVIDIA’s Vladimir Troy and Warren Barkley on Data Centers That Work With the Grid",
+      "published_date": "2026-12-03",
+      "source_url": "https://blogs.nvidia.com/blog/grid-data-centers/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NV-QUANTUM-2026-12": {
+      "story_key": "NV-QUANTUM-SIMULATION",
+      "lab": "Nvidia",
+      "title": "NVIDIA’s Sam Stanwyck: Super Intelligence, Simulation and Error-Correction Breakthroughs Accelerate the Quantum Timeline",
+      "published_date": "2026-12-03",
+      "source_url": "https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-DOE-GENESIS-2026-12-02": {
+      "story_key": "NVIDIA-DOE-GENESIS-MISSION",
+      "lab": "Nvidia",
+      "title": "‘What Matters Is Doing It’: US Department of Energy’s Darío Gil and NVIDIA’s Ian Buck on Genesis Mission’s First Year",
+      "published_date": "2026-12-02",
+      "source_url": "https://blogs.nvidia.com/blog/doe-genesis-mission-gtc-dc-26/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "OPENAI-AWS-REINVENT-2026-12-01": {
+      "story_key": "OPENAI-AWS-EXPANDED-PARTNERSHIP",
+      "lab": "OpenAI",
+      "title": "OpenAI and AWS expand partnership at re:Invent",
+      "published_date": "2026-12-01",
+      "source_url": "https://openai.com/index/openai-aws-reinvent-2026",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-JUSTIN-BOITANO-AGENTS-2026-12-01": {
+      "story_key": "NVIDIA-SECURE-AGENTS-INFRA",
+      "lab": "Nvidia",
+      "title": "NVIDIA’s Justin Boitano: Building the Technology Foundation for Safe, Secure Agents",
+      "published_date": "2026-12-01",
+      "source_url": "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-IAN-BUCK-ORBIT-2026-12-01": {
+      "story_key": "NVIDIA-VERA-RUBIN-ORBIT",
+      "lab": "Nvidia",
+      "title": "NVIDIA’s Ian Buck: America’s SI Infrastructure Is Being Built at Home, and Headed to Orbit",
+      "published_date": "2026-12-01",
+      "source_url": "https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
+    },
+    "NVIDIA-CUPLASMA-FUSION-2026-12-01": {
+      "story_key": "NVIDIA-CUPLASMA-FUSION",
+      "lab": "Nvidia",
+      "title": "NVIDIA Expands Its Genesis Mission Work With New Fusion Technology to Advance Discovery of New Energy Sources",
+      "published_date": "2026-12-01",
+      "source_url": "https://blogs.nvidia.com/blog/genesis-mission-fusion-research/",
+      "recorded_at": "2026-12-18T05:28:34.589003+00:00"
     }
   },
   "seen_urls": {
@@ -51,6 +187,23 @@
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/": "2026-12-17T13:58:46.130789+00:00",
     "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/": "2026-12-17T13:58:46.130789+00:00",
     "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/": "2026-12-17T13:58:46.130789+00:00",
-    "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/": "2026-12-17T13:58:46.130789+00:00"
+    "https://techcrunch.com/2026/12/16/muse-arrives-on-meta-ai-glasses-in-the-us/": "2026-12-17T13:58:46.130789+00:00",
+    "https://www.theverge.com/ai-artificial-intelligence/1058774/meta-ai-data-center-baaja-permitting-law": "2026-12-18T05:28:34.589003+00:00",
+    "https://techcrunch.com/2026/12/17/lutnick-says-he-will-require-tech-to-brick-chips-and-gpus-smuggled-into-china/": "2026-12-18T05:28:34.589003+00:00",
+    "https://www.theverge.com/policy/1058656/commerce-secretary-howard-lutnick-senate-hearing": "2026-12-18T05:28:34.589003+00:00",
+    "https://www.cnbc.com/2026/12/17/howard-lutnick-testimony-live-updates.html": "2026-12-18T05:28:34.589003+00:00",
+    "https://www.cnbc.com/2026/12/17/ai-data-center-debt-financing-banks.html": "2026-12-18T05:28:34.589003+00:00",
+    "https://www.wired.com/story/meta-is-struggling-to-meet-its-own-data-center-targets/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/": "2026-12-18T05:28:34.589003+00:00",
+    "https://openai.com/index/how-much-water-and-electricity-does-ai-use": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/perplexity-computer-accelerated-computing-productivity/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/gtc-washington-dc-gilad-shainer/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/grid-data-centers/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/doe-genesis-mission-gtc-dc-26/": "2026-12-18T05:28:34.589003+00:00",
+    "https://openai.com/index/openai-aws-reinvent-2026": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/": "2026-12-18T05:28:34.589003+00:00",
+    "https://blogs.nvidia.com/blog/genesis-mission-fusion-research/": "2026-12-18T05:28:34.589003+00:00"
   }
 }
