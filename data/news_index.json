@@ -2,42 +2,17 @@
   "items": [
     {
       "id": "META-AI-DATA-CENTER-BAAJA-2026-12-18",
-      "title": "Meta’s massive AI data center is putting Congress’ new permitting law to the test",
+      "title": "메타 초대형 AI 데이터센터 전력망 증설, 미 의회 신규 인허가 법안 시험대 올라",
       "date": "2026-12-18",
       "lab": "Meta AI",
       "topic": "인프라",
-      "summary": "메타가 루이지애나에 계획 중인 대규모 AI 데이터센터 전력 공급을 위해 지역 전력사인 엔터지가 7개의 가스 화력 발전소 건설을 추진하고 있습니다. 이는 전력 집약적인 AI 인프라 확충 비용이 인근 주민들의 전기요금 인상으로 전가될 수 있는지에 대한 논란을 불러일으키고 있습니다.",
+      "summary": "메타가 루이지애나에 추진 중인 초대형 AI 데이터센터 전력 공급을 위해 지역 전력사 엔터지가 7기의 가스 화력 발전소 건설에 나서면서, 미 의회의 신규 인허가 개혁 법안이 첫 시험대에 올랐다. 막대한 AI 연산 인프라 확충 비용이 지역 주민 전기요금 인상으로 전가될 수 있는지를 두고 규제 논쟁이 커지고 있다.",
       "takeaway": "급증하는 AI 데이터센터 전력 수요가 지역 사회의 전력 요금과 환경 규제 측면에서 새로운 사회적 쟁점으로 부상하고 있습니다.",
       "source_name": "The Verge",
       "source_url": "https://www.theverge.com/ai-artificial-intelligence/1058774/meta-ai-data-center-baaja-permitting-law",
       "is_followup": false,
-      "source_type": "뉴스"
-    },
-    {
-      "id": "NVIDIA-CHIP-SMUGGLING-LUTNICK-2026-12-17",
-      "title": "Lutnick says he will require tech to ‘brick’ chips and GPUs smuggled into China",
-      "date": "2026-12-17",
-      "lab": "Nvidia",
-      "topic": "AI 규제",
-      "summary": "미국 상무장관 후보인 하워드 루트닉이 대중국 수출 통제 우회 및 밀수를 방지하기 위해 칩 제조사들에게 수출 제한 지역으로 유입된 칩을 원격으로 무력화하는 소프트웨어를 의무화하겠다고 밝혔습니다. 이와 함께 엔비디아의 젠슨 황 CEO와 이사회의 책임 여부를 두고 의회의 공판이 예고되었습니다.",
-      "takeaway": "미국 정부의 대중국 AI 칩 수출 통제가 원격 제어 및 킬스위치 도입 요구 등 더욱 강력한 규제로 진화하고 있습니다.",
-      "source_name": "TechCrunch",
-      "source_url": "https://techcrunch.com/2026/12/17/lutnick-says-he-will-require-tech-to-brick-chips-and-gpus-smuggled-into-china/",
-      "is_followup": false,
-      "source_type": "뉴스"
-    },
-    {
-      "id": "CNBC-LUTNICK-NVIDIA-2026-12-17",
-      "title": "Lutnick defends Commerce's pace on restricting chip sales",
-      "date": "2026-12-17",
-      "lab": "Nvidia",
-      "topic": "AI 규제",
-      "summary": "하워드 러트닉 상원 상무장관이 상원 은행위원회에 출석해 엔비디아 AI 칩 수출 통제와 관련된 부처의 정책 집행 속도와 입장을 방어했습니다. 의회는 첨단 엔비디아 칩의 중국 유입 차단이 충분히 신속했는지에 대한 점검을 강화하고 있습니다.",
-      "takeaway": "미국의 대중국 AI 칩 수출 통제와 규제 집행 속도가 핵심 정치적 쟁점으로 부각되고 있습니다.",
-      "source_name": "CNBC Tech",
-      "source_url": "https://www.cnbc.com/2026/12/17/howard-lutnick-testimony-live-updates.html",
-      "is_followup": false,
-      "source_type": "뉴스"
+      "source_type": "뉴스",
+      "original_title": "Meta’s massive AI data center is putting Congress’ new permitting law to the test"
     },
     {
       "id": "ANTHROPIC-20261217-VOICE-DICTATION",
@@ -54,16 +29,17 @@
     },
     {
       "id": "META-DATACENTER-PUSH-2026-12-16",
-      "title": "Meta’s Big Data Center Push Is Off to a Rocky Start",
+      "title": "메타, 대규모 AI 데이터센터 확장 계획 초기부터 전력·인허가 난항 직면",
       "date": "2026-12-16",
       "lab": "Meta AI",
       "topic": "인프라",
-      "summary": "내부 문서에 따르면 메타는 2026년 컴퓨팅 용량 목표치 중 일부를 달성하지 못할 가능성이 제기되었습니다. 전직 아마존 임원들의 합류로 인해 조직 내부의 변화가 있는 상태이나, 회사는 데이터센터 구축 목표를 정상적으로 추진 중이라고 밝힙니다.",
+      "summary": "메타가 프론티어 AI 모델 학습용 컴퓨트 확보를 위해 추진하던 초대형 데이터센터 프로젝트가 지역 전력 수급과 환경·인허가 절차 지연으로 초기부터 난항을 겪고 있다. 빅테크 간 AI 인프라 선점 경쟁 속에서 전력 인프라 병목이 실제 구축 속도를 좌우하는 핵심 변수로 떠올랐다.",
       "takeaway": "공급망 및 인프라 확장 과정에서 빅테크 기업들이 목표 달성에 어려움을 겪고 있습니다.",
       "source_name": "Wired AI",
       "source_url": "https://www.wired.com/story/meta-is-struggling-to-meet-its-own-data-center-targets/",
       "is_followup": false,
-      "source_type": "뉴스"
+      "source_type": "뉴스",
+      "original_title": "Meta’s Big Data Center Push Is Off to a Rocky Start"
     },
     {
       "id": "META-20261216-MUSE-US",
@@ -89,7 +65,8 @@
       "source_name": "Google DeepMind",
       "source_url": "https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "GDM-20261216-GEMINI-LIVE-1",
@@ -102,7 +79,8 @@
       "source_name": "Google DeepMind",
       "source_url": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "OPENAI-20261215-GPT6-CYBER",
@@ -115,7 +93,8 @@
       "source_name": "OpenAI Blog",
       "source_url": "https://openai.com/index/dynamic-weird-machine-programming",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "KIMI-20261215-COPILOT-K31-PRO",
@@ -128,7 +107,8 @@
       "takeaway": "중국 프론티어 오픈웨이트 코딩 모델이 글로벌 주류 개발자 플랫폼의 기본 선택지로 편입되고 있습니다.",
       "source_name": "GitHub Blog",
       "source_url": "https://github.blog/changelog/2026-12-15-kimi-k3-1-pro-is-now-generally-available-in-github-copilot/",
-      "is_followup": false
+      "is_followup": false,
+      "original_title": ""
     },
     {
       "id": "GDM-20261215-GEMINI-4-SCIENCE",
@@ -141,11 +121,12 @@
       "source_name": "Google DeepMind",
       "source_url": "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "NVIDIA-INVESTING-MODELS-2026-12-14",
-      "title": "What Should Companies Invest in When AI Models Keep Getting Better?",
+      "title": "엔비디아, '차세대 AI 모델 고도화 시대의 기업 AI 인프라·소프트웨어 투자 전략' 제시",
       "date": "2026-12-14",
       "lab": "Nvidia",
       "topic": "인프라",
@@ -154,7 +135,8 @@
       "source_name": "Nvidia Blog",
       "source_url": "https://blogs.nvidia.com/blog/investing-when-models-keep-getting-better/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "DEEPSEEK-20261214-V41-FLASH",
@@ -167,11 +149,12 @@
       "takeaway": "오픈웨이트 모델 진영에서도 데스크톱 에이전트와 병렬 도구 실행 지원이 빠르게 보편화되고 있습니다.",
       "source_name": "DeepSeek",
       "source_url": "https://api-docs.deepseek.com/news/news261214",
-      "is_followup": false
+      "is_followup": false,
+      "original_title": ""
     },
     {
       "id": "ITEM-2",
-      "title": "How much water and electricity does AI use?",
+      "title": "OpenAI, 챗GPT·코덱스 추론 쿼리당 전력·물·탄소 배출량 측정 연구 공개",
       "date": "2026-12-09",
       "lab": "OpenAI",
       "topic": "AI 규제",
@@ -180,11 +163,12 @@
       "source_name": "OpenAI Blog",
       "source_url": "https://openai.com/index/how-much-water-and-electricity-does-ai-use",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "NV-QUANTUM-2026-12",
-      "title": "NVIDIA’s Sam Stanwyck: Super Intelligence, Simulation and Error-Correction Breakthroughs Accelerate the Quantum Timeline",
+      "title": "엔비디아, AI 시뮬레이션과 양자 오류 보정 기술 결합을 통한 차세대 연산 가속 비전 공개",
       "date": "2026-12-03",
       "lab": "Nvidia",
       "topic": "인프라",
@@ -193,11 +177,12 @@
       "source_name": "Nvidia Blog",
       "source_url": "https://blogs.nvidia.com/blog/gtc-washington-dc-2026-sam-stanwyck-quantum/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "NVIDIA-DOE-GENESIS-2026-12-02",
-      "title": "‘What Matters Is Doing It’: US Department of Energy’s Darío Gil and NVIDIA’s Ian Buck on Genesis Mission’s First Year",
+      "title": "미 에너지부·엔비디아, 과학 연구용 초거대 AI 협력 '제네시스 미션' 1주년 성과 발표",
       "date": "2026-12-02",
       "lab": "Nvidia",
       "topic": "인프라",
@@ -206,11 +191,12 @@
       "source_name": "Nvidia Blog",
       "source_url": "https://blogs.nvidia.com/blog/doe-genesis-mission-gtc-dc-26/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "OPENAI-AWS-REINVENT-2026-12-01",
-      "title": "OpenAI and AWS expand partnership at re:Invent",
+      "title": "OpenAI·AWS, AWS re:Invent에서 프론티어 모델 클라우드 인프라 협력 확대 발표",
       "date": "2026-12-01",
       "lab": "OpenAI",
       "topic": "모델 출시",
@@ -219,11 +205,12 @@
       "source_name": "OpenAI Blog",
       "source_url": "https://openai.com/index/openai-aws-reinvent-2026",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "NVIDIA-JUSTIN-BOITANO-AGENTS-2026-12-01",
-      "title": "NVIDIA’s Justin Boitano: Building the Technology Foundation for Safe, Secure Agents",
+      "title": "엔비디아, 안전하고 신뢰할 수 있는 엔터프라이즈 AI 에이전트 기술 프레임워크 제시",
       "date": "2026-12-01",
       "lab": "Nvidia",
       "topic": "에이전트",
@@ -232,11 +219,12 @@
       "source_name": "Nvidia Blog",
       "source_url": "https://blogs.nvidia.com/blog/gtc-washington-dc-justin-boitano-agents-security/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     },
     {
       "id": "NVIDIA-CUPLASMA-FUSION-2026-12-01",
-      "title": "NVIDIA Expands Its Genesis Mission Work With New Fusion Technology to Advance Discovery of New Energy Sources",
+      "title": "엔비디아, 핵융합 시뮬레이션 AI 모델 확장으로 차세대 에너지 연구 지원 강화",
       "date": "2026-12-01",
       "lab": "Nvidia",
       "topic": "인프라",
@@ -245,7 +233,8 @@
       "source_name": "Nvidia Blog",
       "source_url": "https://blogs.nvidia.com/blog/genesis-mission-fusion-research/",
       "is_followup": false,
-      "source_type": "공식"
+      "source_type": "공식",
+      "original_title": ""
     }
   ]
 }

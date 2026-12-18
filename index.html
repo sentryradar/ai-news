@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="assets/style.css?v=20261218g" />
+  <link rel="stylesheet" href="assets/style.css?v=20261218h" />
   <script>
     (function(){
       try {
@@ -54,13 +54,15 @@
   </header>
 
   <main>
-    <section class="hero-stage hero-stage--sub" aria-label="AI 산업 소개">
+    <section class="hero-stage hero-stage--briefing" aria-label="AI 산업 소개">
       <canvas class="hero-globe-canvas hero-aidots-canvas" id="hero-ai-dots" aria-hidden="true"></canvas>
-      <div class="container">
-        <h1>프론티어 AI 산업 브리핑</h1>
-        <p class="lead">
-          OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI, Perplexity, xAI 등 주요 AI 기업의 모델·추론·에이전트·AI 플랫폼 소식을 1차 출처 기준으로 압축 정리합니다.
-        </p>
+      <div class="container hero-briefing-content">
+        <div class="hero-text-col--briefing">
+          <h1>프론티어 AI 산업 브리핑</h1>
+          <p class="lead">
+            OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI, Perplexity, xAI 등 주요 AI 기업의 모델·추론·에이전트·AI 플랫폼 소식을 1차 출처 기준으로 압축 정리합니다.
+          </p>
+        </div>
       </div>
     </section>
 
@@ -120,8 +122,8 @@
     </div>
   </footer>
 
-  <script src="assets/theme.js"></script>
-  <script src="assets/ai-dots.js?v=20261218"></script>
+  <script src="assets/theme.js?v=20261218h"></script>
+  <script src="assets/ai-dots.js?v=20261218h"></script>
   <script>
     const LAB_BADGE_CLASS = {
       "OpenAI": "badge--lab-openai",
@@ -245,12 +247,15 @@
           ? '<span class="badge badge--neutral">' + escapeHtml(item.topic) + "</span>"
           : "";
         const takeawayHtml = item.takeaway
-          ? '<div class="takeaway-box"><strong>시사점:</strong> ' + escapeHtml(item.takeaway) + "</div>"
+          ? '<div class="takeaway-box">' + escapeHtml(item.takeaway) + "</div>"
           : "";
         const sourceUrl = item.source_url || "#";
         const titleHtml = sourceUrl !== "#"
           ? '<a href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.title) + "</a>"
           : escapeHtml(item.title);
+        const origTitleHtml = (sourceType === "뉴스" && item.original_title && item.original_title !== item.title)
+          ? '<p class="entry-title-orig">' + escapeHtml(item.original_title) + "</p>"
+          : "";
         const sourceHtml = sourceUrl !== "#"
           ? '<a class="source-link" href="' + escapeHtml(sourceUrl) + '" target="_blank" rel="noopener noreferrer">원문 출처: ' + escapeHtml(item.source_name || "공식 발표") + " &#8599;</a>"
           : "";
@@ -265,6 +270,7 @@
               '<span class="entry-date">' + escapeHtml(item.date || "") + "</span>" +
             "</div>" +
             '<h2 class="entry-title">' + titleHtml + "</h2>" +
+            origTitleHtml +
             '<p class="entry-excerpt">' + escapeHtml(item.summary || "") + "</p>" +
             takeawayHtml +
             (sourceHtml ? '<div class="card-meta-links">' + sourceHtml + "</div>" : "") +
