@@ -19,12 +19,12 @@
       "title": "Anthropic, Claude 음성 작업 실행 및 데스크톱 받아쓰기 기능 출시",
       "date": "2026-12-17",
       "lab": "Anthropic",
-      "source_type": "뉴스",
+      "source_type": "공식",
       "topic": "멀티모달",
       "summary": "Anthropic이 대화를 이어가는 동시에 프레젠테이션 작성, 문서 편집, 스프레드시트 업데이트 등 복합 작업을 음성으로 지시할 수 있는 업그레이드된 음성 모드를 공개했습니다. Mac·Windows·Linux 데스크톱 앱용 시스템 전역 받아쓰기와 Quick Write 기능도 함께 도입했으며, 음성 오디오는 저장하거나 모델 학습에 사용하지 않는다고 밝혔습니다.",
       "takeaway": "음성 인터페이스가 단순 질의응답을 넘어 데스크톱 업무 자동화 워크플로로 확장되고 있습니다.",
-      "source_name": "TechCrunch",
-      "source_url": "https://techcrunch.com/2026/12/17/anthropic-upgrades-claude-voice-mode-with-dictation-and-task-execution/",
+      "source_name": "Anthropic",
+      "source_url": "https://claude.com/resources/articles/talk-instead-of-type",
       "is_followup": false
     },
     {
