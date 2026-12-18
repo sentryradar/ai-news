@@ -29,6 +29,8 @@ DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
 DEFAULT_FINAL_FALLBACK_MODEL = "gemini-3.5-flash-lite"
 RETENTION_DAYS = 14
+MAX_RUN_SECONDS = 780
+SKIPPED_MODELS: set[str] = set()
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 HTTP_HEADERS = {
@@ -469,13 +471,15 @@ def call_gemini_with_retry_and_fallback(
     prompt: str,
     schema: dict[str, Any],
 ) -> str:
-    """Call Gemini models with configurable wall-clock/HTTP timeouts and 3-tier fallback."""
+    """Call Gemini models with configurable timeouts, circuit breaker, and 3-tier fallback."""
     model_chain = resolve_model_chain()
-    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "90") or "90")
-    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "120") or "120")
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "35") or "35")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "45") or "45")
     last_error: Exception | None = None
 
     for tier_idx, model_name in enumerate(model_chain):
+        if model_name in SKIPPED_MODELS and tier_idx + 1 < len(model_chain):
+            continue
         max_attempts = 2
         for attempt in range(1, max_attempts + 1):
             print(
@@ -514,6 +518,12 @@ def call_gemini_with_retry_and_fallback(
                     time.sleep(wait_sec)
                     continue
                 if tier_idx + 1 < len(model_chain):
+                    if not is_rate_limit_error(exc):
+                        SKIPPED_MODELS.add(model_name)
+                        print(
+                            f"[CircuitBreaker] Skipping {model_name} for remaining chunks in this run",
+                            flush=True,
+                        )
                     next_model = model_chain[tier_idx + 1]
                     print(
                         f"[Fallback] {model_name} failed "
@@ -611,8 +621,12 @@ def request_gemini_ai_news(
     validated_items: list[AiNewsItem] = []
     batch_size = 8
     total_chunks = (len(candidates) + batch_size - 1) // batch_size
+    run_start = time.monotonic()
 
     for chunk_idx in range(total_chunks):
+        if time.monotonic() - run_start > MAX_RUN_SECONDS:
+            print("[Budget] Time budget reached; saving items collected so far", flush=True)
+            break
         chunk = candidates[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
         print(
             f"[Batch] AI news chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
