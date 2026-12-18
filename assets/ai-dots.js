@@ -3,14 +3,14 @@
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
 
-  const SAMPLE_W = 360;
-  const SAMPLE_H = 240;
+  const SAMPLE_W = 400;
+  const SAMPLE_H = 260;
   const offCanvas = document.createElement("canvas");
   offCanvas.width = SAMPLE_W;
   offCanvas.height = SAMPLE_H;
   const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
 
-  const POOL_SIZE = 760;
+  const POOL_SIZE = 2100;
   const PALETTES = {
     "전체": {
       dark: [[96, 165, 250], [56, 189, 248]],
@@ -273,9 +273,19 @@
     }
 
     if (labName === "Perplexity") {
-      offCtx.lineWidth = 14;
+      // Official 8-ray geometric prism mark
+      offCtx.lineWidth = 10;
       offCtx.strokeRect(cx - 56, cy - 56, 112, 112);
-      drawFourPointStar(offCtx, cx, cy, 42, 10);
+      offCtx.beginPath();
+      offCtx.moveTo(cx, cy - 78);
+      offCtx.lineTo(cx, cy + 78);
+      offCtx.moveTo(cx - 78, cy);
+      offCtx.lineTo(cx + 78, cy);
+      offCtx.moveTo(cx - 56, cy - 56);
+      offCtx.lineTo(cx + 56, cy + 56);
+      offCtx.moveTo(cx + 56, cy - 56);
+      offCtx.lineTo(cx - 56, cy + 56);
+      offCtx.stroke();
       return;
     }
 
@@ -292,7 +302,7 @@
 
     if (labName === "Microsoft AI") {
       const gap = 10;
-      const sz = 46;
+      const sz = 50;
       offCtx.fillRect(cx - sz - gap * 0.5, cy - sz - gap * 0.5, sz, sz);
       offCtx.fillRect(cx + gap * 0.5, cy - sz - gap * 0.5, sz, sz);
       offCtx.fillRect(cx - sz - gap * 0.5, cy + gap * 0.5, sz, sz);
@@ -301,33 +311,47 @@
     }
 
     if (labName === "Apple") {
-      offCtx.beginPath();
-      offCtx.arc(cx, cy + 10, 56, 0, Math.PI * 2);
-      offCtx.fill();
-      offCtx.beginPath();
-      offCtx.ellipse(cx + 10, cy - 56, 20, 10, -0.6, 0, Math.PI * 2);
-      offCtx.fill();
+      // Authentic official Apple bitten-apple SVG Path2D
+      const applePath = new Path2D(
+        "M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"
+      );
+      offCtx.save();
+      offCtx.translate(cx - 88, cy - 110);
+      offCtx.scale(0.45, 0.45);
+      offCtx.fill(applePath);
+      offCtx.restore();
       return;
     }
 
     if (labName === "Amazon") {
-      offCtx.font = "900 138px 'Inter', system-ui, sans-serif";
+      offCtx.font = "900 132px 'Inter', system-ui, sans-serif";
       offCtx.textAlign = "center";
       offCtx.textBaseline = "middle";
-      offCtx.fillText("A", cx, cy - 12);
-      offCtx.lineWidth = 14;
+      offCtx.fillText("a", cx, cy - 18);
+      offCtx.lineWidth = 13;
       offCtx.beginPath();
-      offCtx.moveTo(cx - 64, cy + 44);
-      offCtx.quadraticCurveTo(cx, cy + 74, cx + 64, cy + 38);
+      offCtx.moveTo(cx - 66, cy + 44);
+      offCtx.quadraticCurveTo(cx, cy + 78, cx + 66, cy + 36);
+      offCtx.stroke();
+      offCtx.beginPath();
+      offCtx.moveTo(cx + 46, cy + 28);
+      offCtx.lineTo(cx + 70, cy + 35);
+      offCtx.lineTo(cx + 58, cy + 56);
       offCtx.stroke();
       return;
     }
 
     if (labName === "Mistral AI") {
-      offCtx.font = "900 144px 'Inter', system-ui, sans-serif";
-      offCtx.textAlign = "center";
-      offCtx.textBaseline = "middle";
-      offCtx.fillText("M", cx, cy + 4);
+      // Official Mistral stepped M pixel mark
+      const bw = 24;
+      const bh = 22;
+      const ox = cx - 72;
+      const oy = cy - 55;
+      offCtx.fillRect(ox, oy, bw, bh * 5);
+      offCtx.fillRect(ox + bw, oy + bh, bw, bh);
+      offCtx.fillRect(ox + bw * 2, oy + bh * 2, bw, bh * 2);
+      offCtx.fillRect(ox + bw * 3, oy + bh, bw, bh);
+      offCtx.fillRect(ox + bw * 4, oy, bw, bh * 5);
       return;
     }
 
@@ -350,7 +374,7 @@
     renderShapeToOffscreen(labName);
     const img = offCtx.getImageData(0, 0, SAMPLE_W, SAMPLE_H).data;
     const raw = [];
-    const step = 3;
+    const step = 2;
     for (let y = 2; y < SAMPLE_H - 2; y += step) {
       for (let x = 2; x < SAMPLE_W - 2; x += step) {
         const alpha = img[(y * SAMPLE_W + x) * 4 + 3];
@@ -400,7 +424,7 @@
       tg: 165,
       tb: 250,
       seed: i * 0.31,
-      size: 1.08 + (i % 3) * 0.16
+      size: 1.05 + (i % 3) * 0.14
     });
   }
 
@@ -451,11 +475,13 @@
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    // Unified right-side anchor & boundary-clamped radial glow so it never clips
-    const spanX = Math.min(138, width * 0.34);
+    const isMobile = width < 860;
+    const spanX = isMobile ? Math.min(132, width * 0.36) : Math.min(176, width * 0.24);
     const spanY = spanX * (SAMPLE_H / SAMPLE_W);
-    const cx = Math.min(width - spanX - 20, Math.max(spanX + 18, width - 175));
-    const cy = Math.max(spanY + 12, Math.min(height - spanY - 12, height * 0.50));
+    const cx = isMobile ? width * 0.50 : Math.min(width - spanX - 24, width * 0.76);
+    const cy = isMobile
+      ? Math.max(spanY + 12, height - spanY - 10)
+      : Math.max(spanY + 12, Math.min(height - spanY - 12, height * 0.52));
 
     const pair = PALETTES[currentLab][isDark ? "dark" : "light"];
     const c1 = pair[0];
