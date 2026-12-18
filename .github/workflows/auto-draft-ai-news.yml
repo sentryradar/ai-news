@@ -2,7 +2,7 @@ name: Auto Draft Frontier AI News
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "24 * * * *"
   workflow_dispatch:
     inputs:
       lookback_days:
@@ -18,7 +18,7 @@ permissions:
 jobs:
   draft-ai-news:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - name: Checkout base branch
         uses: actions/checkout@v4
@@ -42,6 +42,8 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash' }}
           GEMINI_FINAL_FALLBACK_MODEL: ${{ vars.GEMINI_FINAL_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_HTTP_TIMEOUT: "90"
+          GEMINI_WALL_TIMEOUT: "120"
         run: |
           LOOKBACK="${{ github.event.inputs.lookback_days || '2' }}"
           python scripts/generate_ai_news_draft.py --lookback-days "$LOOKBACK"
@@ -65,8 +67,9 @@ jobs:
           git commit -m "[Add] auto-drafted frontier AI news cards"
           git push -u origin "$BRANCH_NAME"
 
-          gh pr create \
+          PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH_NAME" \
             --title "[Auto-Draft] 프론티어 AI 뉴스 브리핑 업데이트 ($(date -u +%Y-%m-%d))" \
-            --body "GitHub Actions가 프론티어 AI 랩(OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI) RSS·Atom 피드에서 신규 소식을 확인해 생성한 카드 브리핑 PR입니다. 검토 후 Merge하면 GitHub Pages에 자동 반영됩니다."
+            --body "GitHub Actions가 프론티어 AI 랩(OpenAI, Anthropic, Google DeepMind, Nvidia, DeepSeek, Kimi, Meta AI) RSS·Atom 피드에서 신규 소식을 확인해 자동 생성 및 머지한 카드 브리핑 PR입니다.")
+          gh pr merge "$PR_URL" --merge --delete-branch
