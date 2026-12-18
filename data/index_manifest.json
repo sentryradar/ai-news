@@ -1,0 +1,10 @@
+{
+  "months": [
+    {
+      "ym": "202612",
+      "file": "data/202612_news_index.json",
+      "count": 16
+    }
+  ],
+  "total": 16
+}
