@@ -97,20 +97,6 @@
       "original_title": ""
     },
     {
-      "id": "KIMI-20261215-COPILOT-K31-PRO",
-      "title": "Moonshot AI, GitHub Copilot에 Kimi K3.1 Pro 정식 탑재",
-      "date": "2026-12-15",
-      "lab": "Kimi",
-      "source_type": "공식",
-      "topic": "개발 도구",
-      "summary": "GitHub이 Moonshot AI의 다단계 코딩 특화 오픈웨이트 모델 Kimi K3.1 Pro를 GitHub Copilot 전체 플랜에 정식 제공한다고 발표했습니다. Fireworks AI 호스팅을 통해 제공되는 Kimi K3.1 Pro는 장기 컨텍스트 기반의 복합 리포지토리 수정과 에이전트형 코드 생성 워크플로를 지원합니다.",
-      "takeaway": "중국 프론티어 오픈웨이트 코딩 모델이 글로벌 주류 개발자 플랫폼의 기본 선택지로 편입되고 있습니다.",
-      "source_name": "GitHub Blog",
-      "source_url": "https://github.blog/changelog/2026-12-15-kimi-k3-1-pro-is-now-generally-available-in-github-copilot/",
-      "is_followup": false,
-      "original_title": ""
-    },
-    {
       "id": "GDM-20261215-GEMINI-4-SCIENCE",
       "title": "Google DeepMind, Gemini 4의 과학 연구 가속 사례 공개",
       "date": "2026-12-15",
