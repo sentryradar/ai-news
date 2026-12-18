@@ -48,7 +48,7 @@
       dark: [[45, 212, 191], [56, 189, 248]],
       light: [[15, 118, 110], [14, 116, 144]]
     },
-    "xAI": {
+    "SpaceXSI": {
       dark: [[244, 244, 245], [161, 161, 170]],
       light: [[24, 24, 27], [82, 82, 91]]
     },
@@ -289,14 +289,34 @@
       return;
     }
 
-    if (labName === "xAI") {
-      offCtx.lineWidth = 22;
+    if (labName === "SpaceXSI" || labName === "xAI") {
+      // SpaceX swooping parabolic arc X mark (Photo 1)
+      // Upper-left diagonal arm
       offCtx.beginPath();
-      offCtx.moveTo(cx - 64, cy - 64);
-      offCtx.lineTo(cx + 64, cy + 64);
-      offCtx.moveTo(cx + 64, cy - 64);
-      offCtx.lineTo(cx - 20, cy + 20);
-      offCtx.stroke();
+      offCtx.moveTo(cx - 120, cy - 32);
+      offCtx.lineTo(cx - 88, cy - 32);
+      offCtx.lineTo(cx - 46, cy + 4);
+      offCtx.lineTo(cx - 72, cy + 16);
+      offCtx.closePath();
+      offCtx.fill();
+
+      // Lower-right diagonal arm
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 30, cy + 28);
+      offCtx.lineTo(cx - 8, cy + 14);
+      offCtx.lineTo(cx + 42, cy + 62);
+      offCtx.lineTo(cx + 6, cy + 62);
+      offCtx.closePath();
+      offCtx.fill();
+
+      // Sweeping upward-right parabolic arc
+      offCtx.beginPath();
+      offCtx.moveTo(cx - 122, cy + 62);
+      offCtx.lineTo(cx - 88, cy + 62);
+      offCtx.quadraticCurveTo(cx - 10, cy - 16, cx + 150, cy - 66);
+      offCtx.quadraticCurveTo(cx - 24, cy - 28, cx - 122, cy + 62);
+      offCtx.closePath();
+      offCtx.fill();
       return;
     }
 
@@ -475,13 +495,26 @@
     ctx.clearRect(0, 0, width, height);
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-    const isMobile = width < 860;
-    const spanX = isMobile ? Math.min(132, width * 0.36) : Math.min(176, width * 0.24);
-    const spanY = spanX * (SAMPLE_H / SAMPLE_W);
-    const cx = isMobile ? width * 0.50 : Math.min(width - spanX - 24, width * 0.76);
-    const cy = isMobile
-      ? Math.max(spanY + 12, height - spanY - 10)
-      : Math.max(spanY + 12, Math.min(height - spanY - 12, height * 0.52));
+    const stageRect = canvas.getBoundingClientRect();
+    const textEl = document.querySelector(".hero-text-col--briefing");
+    const textRect = textEl ? textEl.getBoundingClientRect() : null;
+    const isStacked = width < 960;
+    let spanX, spanY, cx, cy;
+    if (isStacked) {
+      const textBottom = textRect ? (textRect.bottom - stageRect.top) + 18 : height * 0.44;
+      const availH = Math.max(165, height - textBottom - 8);
+      spanX = Math.min(width * 0.36, availH * 0.68, 136);
+      spanY = spanX * (SAMPLE_H / SAMPLE_W);
+      cx = width * 0.50;
+      cy = textBottom + availH * 0.50;
+    } else {
+      const textRight = textRect ? (textRect.right - stageRect.left) + 28 : width * 0.58;
+      const availW = Math.max(220, width - textRight - 16);
+      spanX = Math.min(availW * 0.46, height * 0.62, 178);
+      spanY = spanX * (SAMPLE_H / SAMPLE_W);
+      cx = Math.max(textRight + spanX, width * 0.76);
+      cy = Math.max(spanY + 20, height * 0.53);
+    }
 
     const pair = PALETTES[currentLab][isDark ? "dark" : "light"];
     const c1 = pair[0];
