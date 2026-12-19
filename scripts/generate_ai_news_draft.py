@@ -437,11 +437,13 @@ class AiNewsItem(BaseModel):
     @field_validator("source_url")
     @classmethod
     def validate_source_url(cls, value: str) -> str:
-        """Validate source URL is HTTPS/HTTP and belongs to an allowed lab/media domain."""
+        """Validate source URL is HTTPS/HTTP and belongs to an allowed lab/media or Google News backfill host."""
         cleaned = value.strip()
         if not cleaned.startswith(("https://", "http://")):
             raise ValueError("source_url must start with https:// or http://")
         host = urlparse(cleaned).netloc.lower()
+        if host == "news.google.com" or host.endswith(".news.google.com"):
+            return cleaned
         if not any(host == dom or host.endswith(f".{dom}") for dom in ALLOWED_SOURCE_DOMAINS):
             raise ValueError(f"Unsupported AI news source domain: {host}")
         return cleaned
@@ -725,17 +727,28 @@ def build_prompt(
     lookback_days: int,
     active_story_keys: list[str],
     candidates: list[dict[str, str]],
+    target_month: str = "",
 ) -> str:
     """Build deterministic Stage 2 drafting prompt grounded solely on triaged candidates."""
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
-        "%Y-%m-%d"
-    )
+    if target_month:
+        start_str, next_month_str = _month_bounds(target_month)
+        end_dt = datetime.strptime(next_month_str, "%Y-%m-%d") - timedelta(days=1)
+        end_str = end_dt.strftime("%Y-%m-%d")
+        period_line = (
+            f"오늘 날짜(UTC): {today_utc}. 과거 월 백필 대상 기간: {start_str} ~ {end_str} "
+            "(역사적 백필 모드이므로 오늘 날짜가 아닌 해당 월 기간의 후보를 모두 정상 평가하십시오.).\n\n"
+        )
+    else:
+        cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
+            "%Y-%m-%d"
+        )
+        period_line = f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
     active_keys_text = ", ".join(active_story_keys) if active_story_keys else "없음"
     candidates_json = json.dumps(candidates, ensure_ascii=False, indent=2)
     return (
-        f"오늘 날짜(UTC): {today_utc}. 탐색 대상 기간: {cutoff_date} ~ {today_utc}.\n\n"
-        "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
+        period_line
+        + "포함 범위 (오직 아래 프론티어 랩 및 컴퓨트 인프라 주제만 수집):\n"
         "- 대상 조직: OpenAI, Anthropic, Google DeepMind, Nvidia(AI 모델·소프트웨어·AI 플랫폼만), "
         "DeepSeek, Moonshot AI, Meta AI, Perplexity, xAI, Microsoft AI, Apple, Amazon, Mistral AI, Alibaba\n"
         "- 대상 주제: 파운데이션 모델, 추론 모델, 에이전트 프레임워크/API, 모델 가격 및 컨텍스트 변경, AI 검색·개발도구, AI 규제, AI 윤리(저작권·편향성·딥페이크·거버넌스)\n\n"
@@ -895,7 +908,8 @@ def call_gemini_with_retry_and_fallback(
     saw_quota_error = False
 
     for model_name in model_chain:
-        max_attempts = 2
+        max_attempts = 3
+        rpm_retried = False
         for attempt in range(1, max_attempts + 1):
             _pace_model_call(model_name)
             print(
@@ -923,9 +937,10 @@ def call_gemini_with_retry_and_fallback(
                 return extract_json_text(interaction), model_name
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
+                err_snippet = str(exc).replace("\n", " ")[:200]
                 if is_model_unavailable_error(exc):
                     print(
-                        f"[Fallback] {model_name} unavailable ({str(exc)[:120]}); switching model immediately.",
+                        f"[Fallback] {model_name} unavailable ({err_snippet}); switching model immediately.",
                         flush=True,
                     )
                     break
@@ -933,34 +948,35 @@ def call_gemini_with_retry_and_fallback(
                     saw_quota_error = True
                     if is_daily_quota_error(exc):
                         print(
-                            f"[CircuitBreaker] {model_name} daily RPD quota exhausted; switching model immediately.",
+                            f"[CircuitBreaker] {model_name} daily RPD quota exhausted ({err_snippet}); switching model immediately.",
                             flush=True,
                         )
                         break
-                    if attempt < max_attempts:
+                    if not rpm_retried and attempt < max_attempts:
+                        rpm_retried = True
                         wait_sec = 18.0 + random.uniform(0.0, 2.0)
                         print(
-                            f"[RPM-Wait] {model_name} hit 429 RPM limit; waiting {wait_sec:.1f}s once...",
+                            f"[RPM-Wait] {model_name} hit 429 RPM limit ({err_snippet}); waiting {wait_sec:.1f}s once...",
                             flush=True,
                         )
                         time.sleep(wait_sec)
                         continue
                     print(
-                        f"[Fallback] {model_name} still rate-limited; switching to next fallback model.",
+                        f"[Fallback] {model_name} still rate-limited ({err_snippet}); switching to next fallback model.",
                         flush=True,
                     )
                     break
                 if is_retryable_api_error(exc):
                     if attempt < max_attempts:
-                        wait_sec = 10.0 + random.uniform(0.0, 2.0)
+                        wait_sec = (10.0 * attempt) + random.uniform(0.0, 2.0)
                         print(
-                            f"[Retry] {model_name} transient error ({type(exc).__name__}); waiting {wait_sec:.1f}s...",
+                            f"[Retry] {model_name} transient error ({type(exc).__name__}: {err_snippet}); waiting {wait_sec:.1f}s...",
                             flush=True,
                         )
                         time.sleep(wait_sec)
                         continue
                     print(
-                        f"[Fallback] {model_name} failed after retries; switching to next fallback model.",
+                        f"[Fallback] {model_name} failed after {max_attempts} attempts ({type(exc).__name__}: {err_snippet}); switching to next fallback model.",
                         flush=True,
                     )
                     break
@@ -1136,6 +1152,7 @@ def request_gemini_ai_news(
     active_story_keys: list[str],
     candidates: list[dict[str, str]],
     backfill_mode: bool = False,
+    target_month: str = "",
 ) -> tuple[list[AiNewsItem], str, bool]:
     """Stage 2: Call Gemini fallback chain in mega-batches (up to 35 triaged items per call)."""
     system_instruction = (
@@ -1167,7 +1184,12 @@ def request_gemini_ai_news(
             raw_json, used_model = call_gemini_with_retry_and_fallback(
                 client=client,
                 system_instruction=system_instruction,
-                prompt=build_prompt(lookback_days, active_story_keys, chunk),
+                prompt=build_prompt(
+                    lookback_days,
+                    active_story_keys,
+                    chunk,
+                    target_month=target_month,
+                ),
                 schema=schema,
                 max_output_tokens=8192,
             )
@@ -1320,6 +1342,7 @@ def main(argv: list[str] | None = None) -> int:
                 active_story_keys=active_story_keys,
                 candidates=selected_candidates,
                 backfill_mode=args.backfill_mode,
+                target_month=args.month.strip(),
             )
             quota_exhausted = quota_exhausted or draft_quota_hit
         else:
@@ -1396,11 +1419,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[CREATED] {item.item_id} ({item.lab})")
 
     # Persist all successfully triaged URLs (including rejected items) only when Stage 2 did not fail on quota.
+    # In backfill mode, if selected > 0 produced 0 cards, keep selected URLs unrecorded to avoid cache poisoning.
     seen_added = 0
     if not args.dry_run_fixture and not quota_exhausted and triaged_candidates:
+        skip_selected_urls: set[str] = set()
+        if (args.backfill_mode or args.month.strip()) and selected_candidates and created_count == 0:
+            skip_selected_urls = {
+                str(cand.get("url", "")).strip()
+                for cand in selected_candidates
+                if cand.get("url")
+            }
+            print(
+                f"[Guard] Backfill selected={len(selected_candidates)} but created=0; "
+                "skipping seen_urls recording for selected items.",
+                flush=True,
+            )
         for cand in triaged_candidates:
             cand_url = str(cand.get("url", "")).strip()
-            if cand_url and cand_url not in seen_urls:
+            if cand_url and cand_url not in seen_urls and cand_url not in skip_selected_urls:
                 seen_urls[cand_url] = now_iso
                 seen_added += 1
 
