@@ -26,9 +26,20 @@ REPORTED_PATH = ROOT_DIR / "data" / "reported_ai_news.json"
 INDEX_DATA_PATH = ROOT_DIR / "data" / "news_index.json"
 TOPIC_TAGS_PATH = ROOT_DIR / "data" / "topic_tags.json"
 
+DEFAULT_TRIAGE_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+DEFAULT_DRAFT_MODEL_CHAIN: tuple[str, ...] = (
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-3.8-flash",
+)
+TRIAGE_CHUNK_SIZE = 80
+DRAFT_MEGA_BATCH_SIZE = 35
+MIN_CALL_INTERVAL_SECONDS = 13.0
 RETENTION_DAYS = 14
 MAX_RUN_SECONDS = 780
+
+_LAST_MODEL_CALL_AT: dict[str, float] = {}
 
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 HTTP_HEADERS = {
@@ -53,7 +64,7 @@ AllowedLab = Literal[
     "Alibaba",
 ]
 
-ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
+TIER1_OFFICIAL_DOMAINS: tuple[str, ...] = (
     "openai.com",
     "anthropic.com",
     "claude.com",
@@ -85,23 +96,154 @@ ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
     "alibabacloud.com",
     "github.blog",
     "aisi.gov.uk",
+)
+
+TIER2_WIRE_DOMAINS: tuple[str, ...] = (
+    "reuters.com",
+    "bloomberg.com",
+    "wsj.com",
+    "ft.com",
+    "yna.co.kr",
+    "nhk.or.jp",
+    "nikkei.com",
+)
+
+TIER3_MEDIA_DOMAINS: tuple[str, ...] = (
     "theguardian.com",
     "techcrunch.com",
     "theverge.com",
-    "reuters.com",
-    "bloomberg.com",
     "cnbc.com",
     "venturebeat.com",
     "arstechnica.com",
     "wired.com",
     "technologyreview.com",
-    "yna.co.kr",
-    "nhk.or.jp",
     "lemonde.fr",
     "36kr.com",
     "jiqizhixin.com",
     "qbitai.com",
+    "zdnet.co.kr",
+    "etnews.com",
 )
+
+ALLOWED_SOURCE_DOMAINS: tuple[str, ...] = (
+    TIER1_OFFICIAL_DOMAINS + TIER2_WIRE_DOMAINS + TIER3_MEDIA_DOMAINS
+)
+
+TIER1_OFFICIAL_MARKERS: tuple[str, ...] = (
+    "openai",
+    "anthropic",
+    "claude",
+    "deepmind",
+    "google ai",
+    "nvidia",
+    "deepseek",
+    "moonshot",
+    "meta newsroom",
+    "meta ai",
+    "perplexity",
+    "xai",
+    "microsoft ai",
+    "apple ml",
+    "aws ai",
+    "mistral",
+    "qwen",
+    "alibaba cloud",
+    "github blog",
+    "aisi",
+)
+
+TIER2_WIRE_MARKERS: tuple[str, ...] = (
+    "reuters",
+    "bloomberg",
+    "wall street journal",
+    "wsj",
+    "financial times",
+    "연합뉴스",
+    "yonhap",
+    "nhk",
+    "nikkei",
+)
+
+TIER3_MEDIA_MARKERS: tuple[str, ...] = (
+    "techcrunch",
+    "the verge",
+    "wired",
+    "mit technology review",
+    "ars technica",
+    "cnbc",
+    "venturebeat",
+    "the guardian",
+    "le monde",
+    "36kr",
+    "机器之心",
+    "jiqizhixin",
+    "量子位",
+    "qbitai",
+    "zdnet",
+    "전자신문",
+    "etnews",
+)
+
+
+def classify_ai_source_tier(url: str, source_name: str, title: str = "") -> str | None:
+    """Classify candidate source into tier1_official, tier2_wire, tier3_media, or None (< tier3)."""
+    host = urlparse(url).netloc.lower()
+    if any(host == dom or host.endswith(f".{dom}") for dom in TIER1_OFFICIAL_DOMAINS):
+        return "tier1_official"
+    if any(host == dom or host.endswith(f".{dom}") for dom in TIER2_WIRE_DOMAINS):
+        return "tier2_wire"
+    if any(host == dom or host.endswith(f".{dom}") for dom in TIER3_MEDIA_DOMAINS):
+        return "tier3_media"
+    if host == "news.google.com" or host.endswith(".news.google.com"):
+        hint = f"{source_name} {title}".lower()
+        if any(m in hint for m in TIER1_OFFICIAL_MARKERS) and "google news" not in source_name.lower():
+            return "tier1_official"
+        if any(m in hint for m in TIER2_WIRE_MARKERS):
+            return "tier2_wire"
+        if any(m in hint for m in TIER3_MEDIA_MARKERS):
+            return "tier3_media"
+        return None
+    return None
+
+
+def enforce_formal_korean_style(text: str) -> str:
+    """Normalize plain-form Korean sentence endings into consistent '~습니다/~입니다' style."""
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        return cleaned
+
+    # 1. Convert any Korean past-tense '~ㅆ다.' (jongseong index 20 == ㅆ) into '~ㅆ습니다.'
+    def _replace_past_ss(match: re.Match[str]) -> str:
+        syl = match.group(1)
+        punct = match.group(2)
+        code = ord(syl)
+        if 0xAC00 <= code <= 0xD7A3 and (code - 0xAC00) % 28 == 20:
+            return f"{syl}습니다{punct}"
+        return match.group(0)
+
+    cleaned = re.sub(r"([가-힣])다([.?!])", _replace_past_ss, cleaned)
+
+    replacements: tuple[tuple[str, str], ...] = (
+        (r"([가-힣])하고 있다([.?!])", r"\1하고 있습니다\2"),
+        (r"([가-힣])되고 있다([.?!])", r"\1되고 있습니다\2"),
+        (r"([가-힣])고 있다([.?!])", r"\1고 있습니다\2"),
+        (r"수 있다([.?!])", r"수 있습니다\1"),
+        (r"수 없다([.?!])", r"수 없습니다\1"),
+        (r"([가-힣])된다([.?!])", r"\1됩니다\2"),
+        (r"([가-힣])한다([.?!])", r"\1합니다\2"),
+        (r"([가-힣])인다([.?!])", r"\1입니다\2"),
+        (r"([가-힣])보인다([.?!])", r"\1보입니다\2"),
+        (r"([가-힣])나타난다([.?!])", r"\1나타납니다\2"),
+        (r"([가-힣])커진다([.?!])", r"\1커집니다\2"),
+        (r"([가-힣])높아진다([.?!])", r"\1높아집니다\2"),
+        (r"([가-힣])낮아진다([.?!])", r"\1낮아집니다\2"),
+        (r"([가-힣])있다([.?!])", r"\1있습니다\2"),
+        (r"([가-힣])없다([.?!])", r"\1없습니다\2"),
+        (r"([가-힣])이다([.?!])", r"\1입니다\2"),
+    )
+    for pattern, repl in replacements:
+        cleaned = re.sub(pattern, repl, cleaned)
+    return cleaned
 
 NVIDIA_CHIP_EXCLUSION_KEYWORDS: tuple[str, ...] = (
     "blackwell",
@@ -305,10 +447,20 @@ class AiNewsItem(BaseModel):
         return cleaned
 
 
-class AiNewsBatchResponse(BaseModel):
-    """Top-level JSON container returned by Gemini."""
+class TriageSelectionResponse(BaseModel):
+    """Strict minimal JSON schema returned by Stage 1 Flash-Lite triage."""
 
-    items: list[AiNewsItem] = Field(default_factory=list, max_length=8)
+    selected_indices: list[int] = Field(default_factory=list)
+
+
+class AiNewsBatchResponse(BaseModel):
+    """Top-level JSON container returned by Stage 2 Gemini drafting."""
+
+    items: list[AiNewsItem] = Field(default_factory=list, max_length=40)
+
+
+class QuotaExhaustedError(RuntimeError):
+    """Raised when every configured Gemini model in the chain hit rate/quota limits."""
 
 
 def strip_schema_constraints(node: Any) -> Any:
@@ -325,10 +477,22 @@ def strip_schema_constraints(node: Any) -> Any:
     return node
 
 
+def resolve_triage_model() -> str:
+    """Resolve Stage 1 triage model (default: gemini-3.5-flash-lite)."""
+    return os.getenv("GEMINI_TRIAGE_MODEL", DEFAULT_TRIAGE_MODEL).strip() or DEFAULT_TRIAGE_MODEL
+
+
 def resolve_model_chain() -> list[str]:
-    """Use only the primary Hydrogen model without downgrading quality."""
-    model_name = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    return [model_name]
+    """Resolve ordered Stage 2 fallback model chain from GEMINI_MODEL_CHAIN or GEMINI_MODEL."""
+    chain_env = os.getenv("GEMINI_MODEL_CHAIN", "").strip()
+    if chain_env:
+        models = [m.strip() for m in chain_env.split(",") if m.strip()]
+        if models:
+            return models
+    single_env = os.getenv("GEMINI_MODEL", "").strip()
+    if single_env:
+        return [single_env]
+    return list(DEFAULT_DRAFT_MODEL_CHAIN)
 
 
 def parse_rss_pubdate(raw_date: str | None) -> datetime | None:
@@ -482,6 +646,9 @@ def collect_ai_news_candidates(
                 clean_desc = re.sub(r"<[^>]+>", " ", desc)[:320].strip()
                 if not is_frontier_candidate_text(f"{title} {clean_desc}"):
                     continue
+                source_tier = classify_ai_source_tier(link, source_label, title)
+                if source_tier is None:
+                    continue
                 batch_urls.add(link)
                 pub_iso = (
                     pub_dt.strftime("%Y-%m-%d")
@@ -491,6 +658,7 @@ def collect_ai_news_candidates(
                 candidates.append(
                     {
                         "source_name": source_label,
+                        "source_tier": source_tier,
                         "title": title,
                         "url": link,
                         "published_date": pub_iso,
@@ -508,12 +676,57 @@ def collect_ai_news_candidates(
     return candidates
 
 
+def build_triage_prompt(
+    active_story_keys: list[str],
+    candidates: list[dict[str, str]],
+) -> str:
+    """Build ultra-compact Stage 1 triage prompt for Gemini 3.5 Flash Lite."""
+    compact_candidates = [
+        {
+            "idx": idx,
+            "date": item.get("published_date", ""),
+            "source": item.get("source_name", ""),
+            "source_tier": item.get("source_tier", "tier3_media"),
+            "title": item.get("title", ""),
+            "snippet": str(item.get("snippet", ""))[:200],
+        }
+        for idx, item in enumerate(candidates)
+    ]
+    active_keys_json = json.dumps(active_story_keys, ensure_ascii=False)
+    candidates_json = json.dumps(compact_candidates, ensure_ascii=False, indent=2)
+    return (
+        '아래 RSS/Atom 신규 후보 목록에서 카드 브리핑으로 작성할 가치가 있는 후보의 idx만 선별하여 '
+        '{"selected_indices": [...]} 형식으로 반환하십시오.\n\n'
+        "[1. 포함 기준 (Include)]\n"
+        "- 대상 14개 연구소·기업: OpenAI, Anthropic, Google DeepMind, Nvidia(AI 모델·프레임워크·인프라 SW 한정), "
+        "DeepSeek, Moonshot AI(Kimi), Meta AI, Perplexity, SpaceXSI(xAI), Microsoft AI, Apple, Amazon(AWS), Mistral AI, Alibaba(Qwen)\n"
+        "- 주제: 신규 모델 출시, API·가격 정책 변경, 추론·에이전트·멀티모달 기술 발표, AI 규제·안전·윤리, AI 데이터센터·클라우드 인프라, 주요 투자·파트너십\n"
+        "- 단독 공식 발표나 단일 매체 기사라도 위 기준에 부합하는 실질적 뉴스라면 반드시 선택하십시오. 화제성(중복 보도 수)은 선택 기준이 아닙니다.\n\n"
+        "[2. 제외 기준 (Exclude)]\n"
+        "- 휴머노이드·로보틱스·피지컬 AI·자율주행 로보택시\n"
+        "- 임상시험·병원 AI·의료기기·웨트랩·신약 개발·유전체 등 바이오/의료 AI\n"
+        "- Nvidia의 반도체 칩·웨이퍼·파운드리·HBM·TSMC 등 순수 하드웨어 칩셋 기사\n"
+        "- 미확인 루머, 찌라시, 사생활, 단순 칼럼·의견 기사, 출시 전 예고/추측성 기사\n"
+        "- 아래 [최근 14일 기보도 스토리 키]의 단순 재보도 (단, '출시·가격 변경·규제'에 해당하는 실질적 후속 사실이 추가된 경우는 포함)\n\n"
+        "[3. 동일 사건 중복 제거 및 출처 신뢰도 우선순위]\n"
+        "- 여러 후보가 동일한 사건·발표를 다루는 경우, 반드시 가장 권위 있는 출처 딱 1건만 선택하십시오.\n"
+        "- 출처 신뢰도 우선순위: tier1_official(공식 연구소·정부 기관) > tier2_wire(Reuters·Bloomberg·WSJ·FT·연합뉴스·Nikkei 등 1차 통신사/경제지) > tier3_media(TechCrunch·The Verge·CNBC·Ars Technica·Wired 등 IT/경제 전문지)\n"
+        "- tier3_media 미만의 출처(비공식 블로그·커뮤니티·미검증 매체 등)는 반드시 제외하십시오.\n"
+        "- 같은 등급 내에서는 공식 발표 수치·사실이 가장 구체적인 1건을 선택하십시오.\n\n"
+        "[4. 출력 규칙]\n"
+        '- 기준에 맞는 신규 뉴스가 없으면 {"selected_indices": []}를 반환하십시오.\n'
+        "- 입력 목록에 존재하는 idx 정수만 중복 없이 오름차순으로 반환하십시오.\n\n"
+        f"[최근 14일 기보도 스토리 키]\n{active_keys_json}\n\n"
+        f"[신규 후보 목록]\n{candidates_json}\n"
+    )
+
+
 def build_prompt(
     lookback_days: int,
     active_story_keys: list[str],
     candidates: list[dict[str, str]],
 ) -> str:
-    """Build deterministic prompt grounded solely on newest pre-filtered RSS/Atom candidates."""
+    """Build deterministic Stage 2 drafting prompt grounded solely on triaged candidates."""
     today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     cutoff_date = (datetime.now(timezone.utc) - timedelta(days=lookback_days)).strftime(
         "%Y-%m-%d"
@@ -531,16 +744,20 @@ def build_prompt(
         "- 피지컬 AI / 로보틱스 / 휴머노이드 / 자율주행 하드웨어\n"
         "- 임상·병원 헬스케어 AI / 의료 진단 / 환자 치료\n"
         "- 웨트랩(바이오·신약·유전체·단백질 연구)\n\n"
+        "문체·어조 강제 통일 규칙 (어느 모델로 실행되든 반드시 준수):\n"
+        "- summary와 takeaway의 모든 문장은 예외 없이 정중한 격식체('~습니다.', '~입니다.')로만 종결하십시오.\n"
+        "- 평서체('~다.', '~했다.', '~된다.', '~있다.'), 개조식('~함', '~임'), 해요체('~요.'), 감정적 과장 수식어는 절대 사용하지 마십시오.\n"
+        "- 사실·수치·기능·영향 중심의 건조하고 객관적인 리서치 에디터 어조를 일관되게 유지하십시오.\n\n"
         "출처 및 카드 압축 작성 원칙 (Google Search 그라운딩 미사용):\n"
-        "1. 아래 사전 수집된 후보 목록의 URL과 사실만 바탕으로 작성하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
-        "2. 공신력 검증 및 source_type: 각 연구소 공식 블로그·뉴스룸 발표면 source_type='공식', 최상위 신뢰 테크·경제 언론사(TechCrunch, The Verge, Wired, MIT Technology Review, Reuters, Bloomberg, CNBC, Ars Technica) 기사면 source_type='뉴스'로 표기하십시오. 개인 사생활·열애설·미확인 루머(찌라시)는 절대 제외하십시오.\n"
+        "1. 아래 1차 선별을 통과한 후보 목록의 URL과 사실만 바탕으로 작성하고, 후보에 없는 수치나 URL을 지어내지 마십시오.\n"
+        "2. 공신력 검증 및 source_type: tier1_official(연구소 공식 블로그·뉴스룸)은 source_type='공식', tier2_wire/tier3_media(신뢰 통신사·전문 매체)는 source_type='뉴스'로 표기하십시오. tier3_media 미만 출처는 절대 포함하지 마십시오.\n"
         "3. 태그 규칙: topic에는 '/'로 여러 주제를 묶지 말고 반드시 단일 태그(예: '모델 출시', '추론', '에이전트', '멀티모달', 'AI 규제', 'AI 윤리', '안전성', '인프라', '검색', '개발 도구', '기업 도입', '오픈소스', '투자·파트너십') 1개만 작성하십시오.\n"
-        "4. 요약 길이(2~5줄): summary는 PC 기준 최소 2줄~최대 5줄(120~520자, ~합니다/~입니다 체)로 배경·핵심 수치·기능을 충실히 요약하고, takeaway에 1줄 테크 시사점을 작성하십시오.\n"
+        "4. 요약 길이(2~5줄): summary는 PC 기준 최소 2줄~최대 5줄(120~520자, 모든 문장 '~습니다/~입니다' 체)로 배경·핵심 수치·기능을 충실히 요약하고, takeaway에 1줄 테크 시사점('~습니다/~입니다' 체)을 작성하십시오.\n"
         f"5. 최근 14일 내 이미 다룬 story_key 목록: [{active_keys_text}]. "
         "단순 재보도는 제외하고, 출시·가격 변경·규제 등 실질적 신규 사실이 있을 때만 "
         "is_material_followup=true, followup_type=('출시'|'가격 변경'|'규제')로 작성하십시오.\n"
         "6. 기준에 부합하는 신규 소식이 없으면 items를 빈 배열 []로 반환하십시오.\n\n"
-        f"사전 수집된 최신 RSS/Atom 후보 목록:\n{candidates_json}\n"
+        f"1차 선별 통과 후보 목록:\n{candidates_json}\n"
     )
 
 
@@ -605,62 +822,155 @@ def _wall_clock_timeout(seconds: int) -> Iterator[None]:
         signal.signal(signal.SIGALRM, prev_handler)
 
 
+def is_daily_quota_error(exc: Exception) -> bool:
+    """Detect daily RPD quota exhaustion so we switch fallback model immediately."""
+    msg = str(exc).lower()
+    return any(
+        m in msg
+        for m in (
+            "perday",
+            "per_day",
+            "requestsperday",
+            "daily",
+            "rpd",
+        )
+    )
+
+
+def is_model_unavailable_error(exc: Exception) -> bool:
+    """Detect 404 / unsupported model errors so fallback chain skips gracefully."""
+    msg = str(exc).lower()
+    return any(
+        m in msg
+        for m in (
+            "404",
+            "not found",
+            "not_found",
+            "unsupported model",
+            "invalid model",
+            "does not exist",
+            "is not supported",
+        )
+    )
+
+
+def _create_genai_client(api_key: str) -> Any:
+    """Create google-genai Client with SDK-internal retries disabled to prevent 429 storms."""
+    from google import genai  # pylint: disable=import-outside-toplevel
+
+    try:
+        return genai.Client(
+            api_key=api_key,
+            http_options={"retry_options": {"attempts": 1}},
+        )
+    except Exception:  # noqa: BLE001
+        return genai.Client(api_key=api_key)
+
+
+def _pace_model_call(model_name: str, min_interval: float = MIN_CALL_INTERVAL_SECONDS) -> None:
+    """Enforce minimum spacing between consecutive calls to the same model to avoid RPM 429."""
+    last_ts = _LAST_MODEL_CALL_AT.get(model_name)
+    if last_ts is not None:
+        elapsed = time.monotonic() - last_ts
+        if elapsed < min_interval:
+            wait_sec = min_interval - elapsed
+            print(f"[Pace] Waiting {wait_sec:.1f}s before next {model_name} call...", flush=True)
+            time.sleep(wait_sec)
+    _LAST_MODEL_CALL_AT[model_name] = time.monotonic()
+
+
 def call_gemini_with_retry_and_fallback(
     client: Any,
     system_instruction: str,
     prompt: str,
     schema: dict[str, Any],
-) -> str:
-    """Call Gemini Hydrogen with configurable timeouts and up to 5 progressive-backoff retries."""
-    model_name = resolve_model_chain()[0]
-    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "30") or "30")
-    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "55") or "55")
-    backoff_schedule = (15.0, 30.0, 45.0, 60.0)
-    max_attempts = 5
+    models: list[str] | None = None,
+    max_output_tokens: int = 8192,
+) -> tuple[str, str]:
+    """Call Gemini across ordered fallback models with RPD circuit-breaking and RPM pacing."""
+    model_chain = models if models is not None else resolve_model_chain()
+    http_timeout = float(os.getenv("GEMINI_HTTP_TIMEOUT", "45") or "45")
+    wall_timeout = int(os.getenv("GEMINI_WALL_TIMEOUT", "75") or "75")
     last_error: Exception | None = None
+    saw_quota_error = False
 
-    for attempt in range(1, max_attempts + 1):
-        print(
-            f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
-            flush=True,
-        )
-        try:
-            with _wall_clock_timeout(wall_timeout):
-                interaction = client.interactions.create(
-                    model=model_name,
-                    system_instruction=system_instruction,
-                    input=prompt,
-                    generation_config={
-                        "thinking_level": "low",
-                        "max_output_tokens": 8192,
-                    },
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": schema,
-                    },
-                    store=False,
-                    timeout=http_timeout,
-                )
-            return extract_json_text(interaction)
-        except Exception as exc:  # noqa: BLE001
-            last_error = exc
-            if not is_retryable_api_error(exc):
+    for model_name in model_chain:
+        max_attempts = 2
+        for attempt in range(1, max_attempts + 1):
+            _pace_model_call(model_name)
+            print(
+                f"[Gemini] Requesting {model_name} (attempt {attempt}/{max_attempts})...",
+                flush=True,
+            )
+            try:
+                with _wall_clock_timeout(wall_timeout):
+                    interaction = client.interactions.create(
+                        model=model_name,
+                        system_instruction=system_instruction,
+                        input=prompt,
+                        generation_config={
+                            "thinking_level": "low",
+                            "max_output_tokens": max_output_tokens,
+                        },
+                        response_format={
+                            "type": "text",
+                            "mime_type": "application/json",
+                            "schema": schema,
+                        },
+                        store=False,
+                        timeout=http_timeout,
+                    )
+                return extract_json_text(interaction), model_name
+            except Exception as exc:  # noqa: BLE001
+                last_error = exc
+                if is_model_unavailable_error(exc):
+                    print(
+                        f"[Fallback] {model_name} unavailable ({str(exc)[:120]}); switching model immediately.",
+                        flush=True,
+                    )
+                    break
+                if is_rate_limit_error(exc):
+                    saw_quota_error = True
+                    if is_daily_quota_error(exc):
+                        print(
+                            f"[CircuitBreaker] {model_name} daily RPD quota exhausted; switching model immediately.",
+                            flush=True,
+                        )
+                        break
+                    if attempt < max_attempts:
+                        wait_sec = 18.0 + random.uniform(0.0, 2.0)
+                        print(
+                            f"[RPM-Wait] {model_name} hit 429 RPM limit; waiting {wait_sec:.1f}s once...",
+                            flush=True,
+                        )
+                        time.sleep(wait_sec)
+                        continue
+                    print(
+                        f"[Fallback] {model_name} still rate-limited; switching to next fallback model.",
+                        flush=True,
+                    )
+                    break
+                if is_retryable_api_error(exc):
+                    if attempt < max_attempts:
+                        wait_sec = 10.0 + random.uniform(0.0, 2.0)
+                        print(
+                            f"[Retry] {model_name} transient error ({type(exc).__name__}); waiting {wait_sec:.1f}s...",
+                            flush=True,
+                        )
+                        time.sleep(wait_sec)
+                        continue
+                    print(
+                        f"[Fallback] {model_name} failed after retries; switching to next fallback model.",
+                        flush=True,
+                    )
+                    break
                 raise
-            if attempt < max_attempts:
-                base_wait = backoff_schedule[min(attempt - 1, len(backoff_schedule) - 1)]
-                wait_sec = base_wait + random.uniform(0.0, 3.0)
-                print(
-                    f"[Retry] {model_name} hit transient error "
-                    f"({type(exc).__name__}: {str(exc)[:140]}); waiting {wait_sec:.1f}s",
-                    flush=True,
-                )
-                time.sleep(wait_sec)
-                continue
 
+    if saw_quota_error:
+        raise QuotaExhaustedError(f"All models exhausted quota/rate limits: {last_error}")
     if last_error is not None:
         raise last_error
-    return ""
+    return "", ""
 
 
 def parse_iso_date(date_text: str) -> datetime | None:
@@ -750,28 +1060,95 @@ def load_news_index() -> dict[str, Any]:
     return json.loads(INDEX_DATA_PATH.read_text(encoding="utf-8"))
 
 
+def triage_ai_news_candidates(
+    client: Any,
+    active_story_keys: list[str],
+    candidates: list[dict[str, str]],
+) -> tuple[list[dict[str, str]], list[dict[str, str]], str, bool]:
+    """Stage 1: Use Gemini 3.5 Flash Lite to select worthy candidate indices in 80-item batches."""
+    triage_model = resolve_triage_model()
+    system_instruction = (
+        "당신은 프론티어 AI 연구소 및 AI 인프라 뉴스의 1차 선별(Triage)만 수행하는 엄격한 분류기입니다. "
+        "기사를 요약하거나 문장을 작성하지 말고, 규칙에 따라 카드화할 가치가 있는 후보의 idx 정수 목록만 JSON으로 반환하십시오."
+    )
+    schema = strip_schema_constraints(TriageSelectionResponse.model_json_schema())
+    schema["additionalProperties"] = False
+    selected: list[dict[str, str]] = []
+    triaged_ok: list[dict[str, str]] = []
+    quota_exhausted = False
+
+    total_chunks = (len(candidates) + TRIAGE_CHUNK_SIZE - 1) // TRIAGE_CHUNK_SIZE
+    for chunk_idx in range(total_chunks):
+        chunk = candidates[chunk_idx * TRIAGE_CHUNK_SIZE : (chunk_idx + 1) * TRIAGE_CHUNK_SIZE]
+        print(
+            f"[Triage] Stage 1 chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates -> {triage_model})",
+            flush=True,
+        )
+        try:
+            raw_json, used_model = call_gemini_with_retry_and_fallback(
+                client=client,
+                system_instruction=system_instruction,
+                prompt=build_triage_prompt(active_story_keys, chunk),
+                schema=schema,
+                models=[triage_model],
+                max_output_tokens=1024,
+            )
+            triage_model = used_model or triage_model
+        except QuotaExhaustedError as exc:
+            print(f"[Triage] Stage 1 quota exhausted ({exc}); halting triage cleanly.", flush=True)
+            quota_exhausted = True
+            break
+        except Exception as exc:  # noqa: BLE001
+            if is_retryable_api_error(exc):
+                print(
+                    f"[Triage] Stage 1 chunk {chunk_idx + 1}/{total_chunks} failed ({type(exc).__name__}); "
+                    "leaving chunk unrecorded for retry.",
+                    flush=True,
+                )
+                continue
+            raise
+
+        triaged_ok.extend(chunk)
+        if not raw_json:
+            continue
+        try:
+            parsed = TriageSelectionResponse.model_validate_json(raw_json)
+        except ValidationError as exc:
+            print(f"[Triage] Invalid JSON schema response ({exc}); treating chunk as 0 selected.", flush=True)
+            continue
+
+        seen_idx: set[int] = set()
+        for idx in sorted(parsed.selected_indices):
+            if 0 <= idx < len(chunk) and idx not in seen_idx:
+                seen_idx.add(idx)
+                selected.append(chunk[idx])
+
+    print(
+        f"[Triage] Completed: triaged={len(triaged_ok)}/{len(candidates)}, selected={len(selected)}",
+        flush=True,
+    )
+    return selected, triaged_ok, triage_model, quota_exhausted
+
+
 def request_gemini_ai_news(
+    client: Any,
     lookback_days: int,
     active_story_keys: list[str],
     candidates: list[dict[str, str]],
     backfill_mode: bool = False,
-) -> list[AiNewsItem]:
-    """Call Gemini in 8-item micro-batches without Search grounding."""
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
-
-    from google import genai  # pylint: disable=import-outside-toplevel
-
-    client = genai.Client(api_key=api_key)
+) -> tuple[list[AiNewsItem], str, bool]:
+    """Stage 2: Call Gemini fallback chain in mega-batches (up to 35 triaged items per call)."""
     system_instruction = (
         "당신은 프론티어 AI 연구소와 컴퓨트 인프라 소식만 엄선해 카드 한 장으로 압축하는 중립적 리서치 에디터입니다. "
-        "모든 문장은 사실 중심의 ~합니다/~입니다 체로 작성하고, 1카드 1뉴스 원칙을 반드시 지키십시오."
+        "어느 모델로 실행되든 summary와 takeaway의 모든 문장은 예외 없이 정중한 격식체('~습니다.', '~입니다.')로만 작성하고, "
+        "평서체('~다.', '~했다.', '~된다.')나 개조식('~함', '~임')은 절대 사용하지 마십시오. 1카드 1뉴스 원칙을 반드시 지키십시오."
     )
     schema = strip_schema_constraints(AiNewsBatchResponse.model_json_schema())
     validated_items: list[AiNewsItem] = []
-    batch_size = 8
-    total_chunks = (len(candidates) + batch_size - 1) // batch_size
+    used_model = "none"
+    quota_exhausted = False
+
+    total_chunks = (len(candidates) + DRAFT_MEGA_BATCH_SIZE - 1) // DRAFT_MEGA_BATCH_SIZE
     run_start = time.monotonic()
     budget_sec = 1320 if backfill_mode else MAX_RUN_SECONDS
 
@@ -779,26 +1156,34 @@ def request_gemini_ai_news(
         if time.monotonic() - run_start > budget_sec:
             print("[Budget] Time budget reached; saving items collected so far", flush=True)
             break
-        chunk = candidates[chunk_idx * batch_size : (chunk_idx + 1) * batch_size]
+        chunk = candidates[
+            chunk_idx * DRAFT_MEGA_BATCH_SIZE : (chunk_idx + 1) * DRAFT_MEGA_BATCH_SIZE
+        ]
         print(
-            f"[Batch] AI news chunk {chunk_idx + 1}/{total_chunks} ({len(chunk)} candidates)",
+            f"[Draft] Stage 2 mega-batch {chunk_idx + 1}/{total_chunks} ({len(chunk)} selected candidates)",
             flush=True,
         )
         try:
-            raw_json = call_gemini_with_retry_and_fallback(
+            raw_json, used_model = call_gemini_with_retry_and_fallback(
                 client=client,
                 system_instruction=system_instruction,
                 prompt=build_prompt(lookback_days, active_story_keys, chunk),
                 schema=schema,
+                max_output_tokens=8192,
             )
+        except QuotaExhaustedError as exc:
+            print(f"[CircuitBreaker] Stage 2 halted: {exc}", flush=True)
+            quota_exhausted = True
+            break
         except Exception as exc:  # noqa: BLE001
             if is_retryable_api_error(exc):
                 print(
-                    f"[PartialSave] AI news chunk {chunk_idx + 1}/{total_chunks} "
-                    f"exhausted 5 retries ({type(exc).__name__}); skipping chunk and keeping prior results.",
+                    f"[PartialSave] Stage 2 mega-batch {chunk_idx + 1}/{total_chunks} failed ({type(exc).__name__}); "
+                    "stopping remaining batches to preserve quota.",
                     flush=True,
                 )
-                continue
+                quota_exhausted = True
+                break
             raise
         if not raw_json:
             continue
@@ -811,7 +1196,7 @@ def request_gemini_ai_news(
                 validated_items.append(AiNewsItem.model_validate(raw_item))
             except ValidationError as exc:
                 print(f"[SKIP invalid schema item] {exc}", flush=True)
-    return validated_items
+    return validated_items, used_model, quota_exhausted
 
 
 def fixture_ai_news_items() -> list[AiNewsItem]:
@@ -892,8 +1277,13 @@ def main(argv: list[str] | None = None) -> int:
         }
     )
 
+    triage_model = "none"
+    draft_model = "none"
+    triaged_candidates: list[dict[str, str]] = []
+    selected_candidates: list[dict[str, str]] = []
+    quota_exhausted = False
+
     if args.dry_run_fixture:
-        candidates_to_record: list[dict[str, str]] = []
         candidates = fixture_ai_news_items()
     else:
         rss_candidates = collect_ai_news_candidates(
@@ -904,14 +1294,36 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not rss_candidates:
             print("No new frontier AI news candidates detected; skipping Gemini API call.")
+            print(
+                "[Summary] triage_model=none draft_model=none triaged=0 selected=0 created=0 quota_exhausted=false",
+                flush=True,
+            )
             return 0
-        candidates_to_record = rss_candidates
-        candidates = request_gemini_ai_news(
-            args.lookback_days,
-            active_story_keys,
-            rss_candidates,
-            backfill_mode=args.backfill_mode,
+
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
+        client = _create_genai_client(api_key)
+
+        selected_candidates, triaged_candidates, triage_model, triage_quota_hit = (
+            triage_ai_news_candidates(
+                client=client,
+                active_story_keys=active_story_keys,
+                candidates=rss_candidates,
+            )
         )
+        quota_exhausted = triage_quota_hit
+        if selected_candidates:
+            candidates, draft_model, draft_quota_hit = request_gemini_ai_news(
+                client=client,
+                lookback_days=args.lookback_days,
+                active_story_keys=active_story_keys,
+                candidates=selected_candidates,
+                backfill_mode=args.backfill_mode,
+            )
+            quota_exhausted = quota_exhausted or draft_quota_hit
+        else:
+            candidates = []
 
     index_payload = load_news_index()
     index_items: list[dict[str, Any]] = index_payload.setdefault("items", [])
@@ -922,6 +1334,8 @@ def main(argv: list[str] | None = None) -> int:
     tags_before = list(known_tags)
     created_count = 0
     for item in candidates:
+        item.summary = enforce_formal_korean_style(item.summary)
+        item.takeaway = enforce_formal_korean_style(item.takeaway)
         if item.item_id in reported_map or item.item_id in existing_ids:
             print(f"[SKIP duplicate item_id] {item.item_id}")
             continue
@@ -981,6 +1395,15 @@ def main(argv: list[str] | None = None) -> int:
         created_count += 1
         print(f"[CREATED] {item.item_id} ({item.lab})")
 
+    # Persist all successfully triaged URLs (including rejected items) only when Stage 2 did not fail on quota.
+    seen_added = 0
+    if not args.dry_run_fixture and not quota_exhausted and triaged_candidates:
+        for cand in triaged_candidates:
+            cand_url = str(cand.get("url", "")).strip()
+            if cand_url and cand_url not in seen_urls:
+                seen_urls[cand_url] = now_iso
+                seen_added += 1
+
     if known_tags != tags_before:
         TOPIC_TAGS_PATH.write_text(
             json.dumps({"tags": known_tags}, ensure_ascii=False, indent=2) + "\n",
@@ -996,14 +1419,22 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(index_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-    elif pruned_changed:
+    elif seen_added > 0 or pruned_changed:
         REPORTED_PATH.write_text(
             json.dumps(reported_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
-        print("Pruned expired entries; no new frontier AI news cards created.")
+        print(f"Updated seen_urls (+{seen_added}) / pruned entries; no new frontier AI news cards created.")
     else:
         print("No new frontier AI news cards created.")
+
+    print(
+        f"[Summary] triage_model={triage_model} draft_model={draft_model} "
+        f"triaged={len(triaged_candidates)} selected={len(selected_candidates)} "
+        f"created={created_count} seen_added={seen_added} "
+        f"quota_exhausted={'true' if quota_exhausted else 'false'}",
+        flush=True,
+    )
     return 0
 
 
